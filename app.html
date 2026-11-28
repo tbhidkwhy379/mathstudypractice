@@ -1343,6 +1343,7 @@ Episode <input id="mvEpisode" type="number" min="1" value="1">
       </form>
       <button type="button" id="sj-mute" aria-label="Mute website audio" aria-pressed="false" title="Mute"><i class="fas fa-volume-up"></i></button>
       <button type="button" id="sj-fullscreen" aria-label="Enter fullscreen" aria-pressed="false" title="Fullscreen"><i class="fas fa-expand"></i></button>
+      <button type="button" id="sj-clear-data" title="Clear Neural browser cache and storage"><i class="fas fa-trash-can"></i></button>
     </div>
     <div class="sj-bookmarks" aria-label="Quick links">
       <button type="button" data-proxy-quick="https://www.google.com/"><i class="fab fa-google"></i> Google</button>
@@ -3882,26 +3883,77 @@ showPage(p);});});
     if(!["http:","https:"].includes(url.protocol)||url.username||url.password)throw new Error("Only normal HTTP and HTTPS website addresses can be opened.");
     return url.href;
   }
+  const browserTabs=[];
+  let activeBrowserTab=null;
+  let browserTabCounter=0;
   function _0x2e4b(){
-    if(_0xa14c)return _0xa14c;
     const mount=_0x3e91("sj-frame-mount");
     if(!mount)throw new Error("The Scramjet browser frame container is missing.");
-    _0xa14c=_0x8f21.createFrame();
-    _0xa14c.frame.className="sj-frame";
-    _0xa14c.frame.setAttribute("title","Neural UBG Scramjet browser");
-    _0xa14c.frame.setAttribute("loading","eager");
-    _0xa14c.frame.setAttribute("allow","clipboard-read; clipboard-write; fullscreen; autoplay");
-    _0xa14c.frame.addEventListener("load",()=>{_0x2d73(scramjetMuted);_0x7d91();});
-    mount.replaceChildren(_0xa14c.frame);
-    _0xa14c.addEventListener("urlchange",event=>{
-      if(!event||!event.url||!_0x3e91("uv-address-input"))return;
-      try{const parsed=new URL(event.url);if(parsed.protocol==="http:"||parsed.protocol==="https:")_0x3e91("uv-address-input").value=parsed.href;}catch(error){}
+    if(activeBrowserTab)return activeBrowserTab.frame;
+    const record={id:++browserTabCounter,title:"New tab",url:"",handle:_0x8f21.createFrame()};
+    record.frame=record.handle.frame;
+    record.frame.className="sj-frame";
+    record.frame.setAttribute("title","Neural UBG Scramjet browser");
+    record.frame.setAttribute("loading","eager");
+    record.frame.setAttribute("allow","clipboard-read; clipboard-write; fullscreen; autoplay");
+    record.frame.style.display="block";
+    record.frame.addEventListener("load",()=>{
+      if(activeBrowserTab===record){_0x2d73(scramjetMuted);_0x7d91();_0x4f2b("Website loaded.","ready");}
+      try{const title=record.frame.contentDocument&&record.frame.contentDocument.title;if(title){record.title=title.slice(0,48)||record.title;renderBrowserTabs();}}catch(error){}
     });
-    _0xa14c.frame.addEventListener("load",()=>{
-      _0x4f2b("Website loaded.","ready");
-      try{const title=_0xa14c.frame.contentDocument&&_0xa14c.frame.contentDocument.title;if(title&&_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent=title.slice(0,48);}catch(error){}
+    record.handle.addEventListener("urlchange",event=>{
+      if(event&&event.url){record.url=event.url;if(activeBrowserTab===record&&_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value=event.url;renderBrowserTabs();}
     });
-    return _0xa14c;
+    browserTabs.push(record);
+    activeBrowserTab=record;
+    mount.replaceChildren(record.frame);
+    renderBrowserTabs();
+    _0xa14c=record.handle;
+    return record.handle;
+  }
+  function renderBrowserTabs(){
+    const bar=document.querySelector(".sj-tabbar");
+    if(!bar)return;
+    bar.querySelectorAll(".sj-tab.dynamic-tab").forEach(node=>node.remove());
+    const add=_0x3e91("sj-new-tab");
+    browserTabs.forEach(record=>{
+      const tab=document.createElement("div");
+      tab.className="sj-tab dynamic-tab"+(record===activeBrowserTab?" active":"");
+      tab.style.cursor="pointer";
+      const icon=document.createElement("i");icon.className="fas fa-globe";
+      const label=document.createElement("span");label.textContent=record.title;label.title=record.url||record.title;
+      const close=document.createElement("button");close.type="button";close.textContent="×";close.title="Close tab";close.setAttribute("aria-label","Close tab");
+      close.addEventListener("click",event=>{event.stopPropagation();closeBrowserTab(record);});
+      tab.addEventListener("click",()=>switchBrowserTab(record));
+      tab.append(icon,label,close);
+      bar.insertBefore(tab,add||null);
+    });
+    const legacy=bar.querySelector(".sj-tab:not(.dynamic-tab)");
+    if(legacy)legacy.style.display=browserTabs.length?"none":"";
+  }
+  function switchBrowserTab(record){
+    if(!record||!browserTabs.includes(record))return;
+    activeBrowserTab=record;_0xa14c=record.handle;
+    const mount=_0x3e91("sj-frame-mount");
+    if(mount&&record.frame.parentElement!==mount)mount.replaceChildren(record.frame);
+    if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value=record.url||"";
+    if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent=record.title;
+    if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=!!record.url;
+    renderBrowserTabs();_0x7d91();
+  }
+  function closeBrowserTab(record){
+    const index=browserTabs.indexOf(record);if(index<0)return;
+    try{record.frame.remove();}catch(error){}
+    browserTabs.splice(index,1);
+    if(activeBrowserTab===record)activeBrowserTab=browserTabs[Math.max(0,index-1)]||null;
+    if(activeBrowserTab)switchBrowserTab(activeBrowserTab);
+    else{
+      _0xa14c=null;
+      const mount=_0x3e91("sj-frame-mount");if(mount)mount.replaceChildren();
+      if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=false;
+      if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";
+      renderBrowserTabs();
+    }
   }
   async function _0x9c31(raw){
     const user=window.neuralChatAuth&&window.neuralChatAuth.currentUser;
@@ -3918,8 +3970,10 @@ showPage(p);});});
       if(stage)stage.hidden=false;
       const startPage=_0x3e91("sj-start-page");
       if(startPage)startPage.hidden=true;
+      if(activeBrowserTab){activeBrowserTab.url=destination;try{activeBrowserTab.title=new URL(destination).hostname;}catch(e){activeBrowserTab.title="Loading…";}}
       const tabTitle=_0x3e91("sj-tab-title");
-      if(tabTitle){try{tabTitle.textContent=new URL(destination).hostname;}catch(e){tabTitle.textContent="Loading…";}}
+      if(tabTitle)tabTitle.textContent=activeBrowserTab?activeBrowserTab.title:"Loading…";
+      renderBrowserTabs();
       _0x4f2b("Opening "+destination+" with Scramjet…","ready");
       frame.go(destination);
     }catch(error){_0x4f2b(error.message||"Could not open the website with Scramjet.","error");}
@@ -3942,9 +3996,9 @@ showPage(p);});});
   const startForm=_0x3e91("sj-start-form"),startInput=_0x3e91("sj-start-input");
   if(startForm)startForm.addEventListener("submit",event=>{event.preventDefault();if(startInput)_0x9c31(startInput.value);});
   const homeButton=_0x3e91("sj-home"),newTabButton=_0x3e91("sj-new-tab"),closeTabButton=_0x3e91("sj-tab-close");
-  if(homeButton)homeButton.addEventListener("click",()=>{const startPage=_0x3e91("sj-start-page");if(startPage)startPage.hidden=false;if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value="";if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";});
-  if(newTabButton)newTabButton.addEventListener("click",()=>{if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value="";if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=false;});
-  if(closeTabButton)closeTabButton.addEventListener("click",()=>{if(_0x3e91("sj-home"))_0x3e91("sj-home").click();});
+  if(homeButton)homeButton.addEventListener("click",()=>{if(activeBrowserTab){activeBrowserTab.url="";activeBrowserTab.title="New tab";}if(_0x3e91("sj-frame-mount"))_0x3e91("sj-frame-mount").replaceChildren();_0xa14c=null;if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=false;if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value="";if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";renderBrowserTabs();});
+  if(newTabButton)newTabButton.addEventListener("click",()=>{activeBrowserTab=null;_0xa14c=null;if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value="";if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=false;const stage=_0x3e91("sj-browser-stage");if(stage)stage.hidden=false;renderBrowserTabs();});
+  if(closeTabButton)closeTabButton.addEventListener("click",()=>{if(activeBrowserTab)closeBrowserTab(activeBrowserTab);else if(_0x3e91("sj-home"))_0x3e91("sj-home").click();});
   const backButton=_0x3e91("sj-back"),forwardButton=_0x3e91("sj-forward"),reloadButton=_0x3e91("sj-reload");
   const fullscreenButton=_0x3e91("sj-fullscreen"),browserStage=_0x3e91("sj-browser-stage");
   const muteButton=_0x3e91("sj-mute");
@@ -4035,10 +4089,60 @@ showPage(p);});});
   }
   async function _0x4b09(){
     if(!browserStage)return;
-    // Expand within the app viewport while deliberately leaving the bottom
-    // navigation dock visible (native fullscreen would hide the dock).
-    browserStage.classList.toggle("sj-fullscreen-fallback");
+    try{
+      if(document.fullscreenElement===browserStage)await document.exitFullscreen();
+      else if(browserStage.requestFullscreen)await browserStage.requestFullscreen();
+      else browserStage.classList.toggle("sj-fullscreen-fallback");
+    }catch(error){
+      browserStage.classList.toggle("sj-fullscreen-fallback");
+    }
     _0x6d84();
+  }
+  const clearDataButton=_0x3e91("sj-clear-data");
+  if(clearDataButton)clearDataButton.addEventListener("click",async()=>{
+    const confirmed=window.confirm("Clear Neural site data? This removes local storage, session storage, browser caches, and IndexedDB for this site. You may be signed out and saved local settings may be reset.");
+    if(!confirmed)return;
+    clearDataButton.disabled=true;
+    _0x4f2b("Clearing Neural browser data…");
+    try{
+      if("BroadcastChannel" in window){const channel=new BroadcastChannel("neural-site-data-reset");channel.postMessage({type:"reset",at:Date.now()});channel.close();}
+      try{await navigator.serviceWorker.getRegistrations().then(items=>Promise.all(items.filter(item=>new URL(item.scope).origin===location.origin).map(item=>item.unregister())));}catch(error){console.warn("Service worker cleanup:",error);}
+      if("caches" in window){for(const key of await caches.keys())await caches.delete(key);}
+      try{localStorage.clear();}catch(error){}
+      try{sessionStorage.clear();}catch(error){}
+      if(indexedDB.databases){
+        const databases=await indexedDB.databases();
+        for(const database of databases){
+          if(!database.name)continue;
+          await new Promise((resolve,reject)=>{
+            const request=indexedDB.deleteDatabase(database.name);
+            const timer=setTimeout(()=>reject(new Error("Could not clear IndexedDB database "+database.name+" because another tab or worker still has it open. Close other Neural tabs and retry.")),7000);
+            request.onsuccess=()=>{clearTimeout(timer);resolve();};
+            request.onerror=()=>{clearTimeout(timer);reject(request.error||new Error("Could not delete "+database.name));};
+            request.onblocked=()=>console.warn("[Neural] IndexedDB deletion is waiting for other tabs to close:",database.name);
+          });
+        }
+      }else{
+        await new Promise((resolve,reject)=>{
+          const request=indexedDB.deleteDatabase("$scramjet");
+          request.onsuccess=resolve;request.onerror=()=>reject(request.error);request.onblocked=()=>reject(new Error("Close other Neural tabs and retry clearing IndexedDB."));
+        });
+      }
+      _0x4f2b("Browser data cleared. Reloading Neural…","ready");
+      location.reload();
+    }catch(error){
+      _0x4f2b(error.message||"Could not clear all browser data. Close other Neural tabs and try again.","error");
+      clearDataButton.disabled=false;
+    }
+  });
+  if("BroadcastChannel" in window){
+    const resetChannel=new BroadcastChannel("neural-site-data-reset");
+    resetChannel.onmessage=event=>{
+      if(event.data&&event.data.type==="reset"){
+        try{browserTabs.forEach(tab=>tab.frame.remove());}catch(error){}
+        _0x4f2b("Another Neural tab is clearing site data. Reload this tab.","error");
+      }
+    };
   }
   if(fullscreenButton)fullscreenButton.addEventListener("click",_0x4b09);
   document.addEventListener("fullscreenchange",_0x6d84);
