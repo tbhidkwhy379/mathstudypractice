@@ -1,7 +1,12 @@
 <script>
-  // Front-door session check: this is a convenience gate, not full content security.
-  if (sessionStorage.getItem("neuralSiteAccessGranted") !== "1") {
-    window.location.replace("1.1.1.1");
+  // Require the access-code session created by the cover page before opening the app.
+  // Sending visitors to the site root returns them to the cover page's access-code screen.
+  try {
+    if (sessionStorage.getItem("neuralSiteAccessGranted") !== "1") {
+      window.location.replace("./index.html");
+    }
+  } catch (error) {
+    window.location.replace("./index.html");
   }
 </script>
 Aayush's PREMIUM UBG + MOVIES <!DOCTYPE html>
@@ -1464,6 +1469,26 @@ button { line-height: 1.25; }
   .sj-bookmarks{flex-basis:31px;padding:2px 6px}
   .sj-bookmarks button{padding:4px 7px;font-size:10px}
   .sj-browser-status{flex-basis:20px;min-height:20px;padding:2px 8px}
+}
+
+
+/* Let the browser continue behind the fixed app switcher. The dock stays
+   above this section so users can switch pages without closing the browser. */
+#view-unblocker.active{
+  inset:0 !important;
+  height:100vh;
+  height:100dvh;
+  bottom:0 !important;
+}
+#view-unblocker.active .sj-browser-stage{
+  min-height:0;
+}
+#view-unblocker.active .sj-browser-stage.sj-fullscreen-fallback{
+  z-index:2;
+  inset:0;
+}
+.dock{
+  z-index:20;
 }
 
 </style>
