@@ -4427,27 +4427,46 @@ showPage(p);});});
   const browserTabs=[];
   let activeBrowserTab=null;
   let browserTabCounter=0;
-  function _0x2e4b(){
-    const mount=_0x3e91("sj-frame-mount");
-    if(!mount)throw new Error("The Scramjet browser frame container is missing.");
-    if(activeBrowserTab)return activeBrowserTab.frame;
-    const record={id:++browserTabCounter,title:"New tab",url:"",handle:_0x8f21.createFrame()};
+  function _0xBindBrowserTabFrame(record,mount){
+    record.handle=_0x8f21.createFrame();
     record.frame=record.handle.frame;
     record.frame.className="sj-frame";
     record.frame.setAttribute("title","Neural UBG Scramjet browser");
     record.frame.setAttribute("loading","eager");
     record.frame.setAttribute("allow","clipboard-read; clipboard-write; fullscreen; autoplay");
-    record.frame.style.display="block";
+    record.frame.style.display=record===activeBrowserTab?"block":"none";
     record.frame.addEventListener("load",()=>{
+      try{
+        const doc=record.frame.contentDocument;
+        const bodyText=doc&&doc.body?(doc.body.innerText||doc.body.textContent||"").slice(0,1800):"";
+        if(/Scramjet could not load this website|Scramjet worker configuration is missing|Scramjet's config record is missing|VersionError|QuotaExceededError|InvalidStateError/i.test(bodyText)){
+          _0xAutoRepairProxy(bodyText,record);
+          return;
+        }
+        const title=doc&&doc.title;
+        if(title){record.title=title.slice(0,48)||record.title;renderBrowserTabs();}
+      }catch(error){}
       if(activeBrowserTab===record){_0x2d73(scramjetMuted);_0x7d91();_0x4f2b("Website loaded.","ready");}
-      try{const title=record.frame.contentDocument&&record.frame.contentDocument.title;if(title){record.title=title.slice(0,48)||record.title;renderBrowserTabs();}}catch(error){}
     });
     record.handle.addEventListener("urlchange",event=>{
-      if(event&&event.url){record.url=event.url;if(activeBrowserTab===record&&_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value=event.url;renderBrowserTabs();}
+      if(event&&event.url){
+        record.url=event.url;
+        if(activeBrowserTab===record&&_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value=event.url;
+        renderBrowserTabs();
+      }
     });
+    mount.appendChild(record.frame);
+    return record.handle;
+  }
+
+  function _0x2e4b(){
+    const mount=_0x3e91("sj-frame-mount");
+    if(!mount)throw new Error("The Scramjet browser frame container is missing.");
+    if(activeBrowserTab)return activeBrowserTab.frame;
+    const record={id:++browserTabCounter,title:"New tab",url:"",handle:null,frame:null,_neuralRepairing:false,_neuralRecoveredFor:""};
     browserTabs.push(record);
     activeBrowserTab=record;
-    mount.appendChild(record.frame);
+    _0xBindBrowserTabFrame(record,mount);
     browserTabs.forEach(tab=>{tab.frame.style.display=tab===record?"block":"none";});
     renderBrowserTabs();
     _0xa14c=record.handle;
