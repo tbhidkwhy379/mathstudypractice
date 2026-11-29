@@ -4010,12 +4010,12 @@ showPage(p);});});
 
   function _0xIsStorageError(error){
     const message=error&&error.message?error.message:String(error);
-    return /VersionError|QuotaExceededError|InvalidStateError|AbortError|IndexedDB|\$scramjet|database version|object store|requested version.*less than.*existing/i.test(message);
+    return /VersionError|QuotaExceededError|InvalidStateError|IndexedDB|\$scramjet|database version|object store|requested version.*less than.*existing/i.test(message);
   }
 
   function _0xIsTransientBrowserError(error){
     const message=error&&error.message?error.message:String(error);
-    return /NetworkError|Failed to fetch|Load failed|fetch failed|HTTP 5\d\d|HTTP 429|timeout|timed out|SharedWorker|BareMux|transport|Wisp|service worker.*(activate|control|update)|dynamically imported module|Loading chunk/i.test(message);
+    return /AbortError|NetworkError|Failed to fetch|Load failed|fetch failed|HTTP 5\d\d|HTTP 429|timeout|timed out|SharedWorker|BareMux|transport|Wisp|service worker.*(activate|control|update)|dynamically imported module|Loading chunk/i.test(message);
   }
 
   function _0xReloadOnce(reason){
@@ -4729,7 +4729,10 @@ showPage(p);});});
   if(muteButton)muteButton.addEventListener("click",()=>_0x2d73(!scramjetMuted));
   if(backButton)backButton.addEventListener("click",()=>{if(_0xa14c)_0xa14c.back();});
   if(forwardButton)forwardButton.addEventListener("click",()=>{if(_0xa14c)_0xa14c.forward();});
-  if(reloadButton)reloadButton.addEventListener("click",()=>{if(_0xa14c)_0xa14c.reload();});
+  if(reloadButton)reloadButton.addEventListener("click",()=>{
+    if(activeBrowserTab)activeBrowserTab._neuralRecoveredFor="";
+    if(_0xa14c)_0xa14c.reload();
+  });
 
   function _0x6d84(){
     if(!fullscreenButton||!browserStage)return;
