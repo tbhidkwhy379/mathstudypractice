@@ -4143,15 +4143,22 @@ showPage(p);});});
     });
   }
   async function _0x3d8e(name,args){
+    // Prefer the canonical generated public asset and use a fresh cache key
+    // so browsers/CDNs cannot keep an earlier failed module response.
+    const version="neural-20261129-1";
     const candidates=[
-      "/"+name+"/index.module.js?v=ec6420cb",
-      "/public/"+name+"/index.module.js?v=ec6420cb",
-      "/"+name+"/index.mjs?v=ec6420cb",
-      "/public/"+name+"/index.mjs?v=ec6420cb"
+      "/public/"+name+"/index.module.js?v="+version,
+      "/"+name+"/index.module.js?v="+version,
+      "/public/"+name+"/index.mjs?v="+version,
+      "/"+name+"/index.mjs?v="+version
     ];
     const failures=[];
     for(const path of candidates){
       try{
+        const response=await fetch(path,{cache:"no-store",credentials:"same-origin"});
+        if(!response.ok)throw new Error("HTTP "+response.status+" "+response.statusText);
+        const contentType=(response.headers.get("content-type")||"").toLowerCase();
+        if(contentType.includes("text/html"))throw new Error("Server returned HTML instead of a JavaScript module (check the deployed asset path).");
         await _0x7b30.setTransport(path,args);
         return path;
       }catch(error){
