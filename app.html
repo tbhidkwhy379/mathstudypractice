@@ -4880,7 +4880,10 @@ showPage(p);});});
       return;
     }
     const unblocker=_0x3e91("view-unblocker");
-    if(unblocker&&unblocker.classList.contains("active")&&activeBrowserTab&&(_0xIsStorageError(error)||_0xIsTransientBrowserError(error))){
+    const proxySubsystemError=/scramjet|baremux|wisp|epoxy|libcurl|service.?worker|\\$scramjet/i.test(
+      message+" "+(error&&error.stack||"")
+    );
+    if(unblocker&&unblocker.classList.contains("active")&&activeBrowserTab&&proxySubsystemError&&(_0xIsStorageError(error)||_0xIsTransientBrowserError(error))){
       event.preventDefault();
       void _0xAutoRepairProxy(message,activeBrowserTab);
     }
