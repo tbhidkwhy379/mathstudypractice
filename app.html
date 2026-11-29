@@ -4308,9 +4308,8 @@ showPage(p);});});
     });
   }
   async function _0x3d8e(name,args){
-    // Prefer the canonical generated public asset and use a fresh cache key
-    // so browsers/CDNs cannot keep an earlier failed module response.
-    const version="neural-20261129-1";
+    // Prefer generated public ESM assets; retry transient network/CDN failures.
+    const version="neural-20261129-auto-repair-1";
     const candidates=[
       APP_ASSET("/public/"+name+"/index.module.js?v="+version),
       APP_ASSET("/"+name+"/index.module.js?v="+version),
@@ -4320,10 +4319,10 @@ showPage(p);});});
     const failures=[];
     for(const path of candidates){
       try{
-        const response=await fetch(path,{cache:"no-store",credentials:"same-origin"});
-        if(!response.ok)throw new Error("HTTP "+response.status+" "+response.statusText);
+        const response=await _0xFetchWithRetry(path,{cache:"no-store",credentials:"same-origin"},3);
         const contentType=(response.headers.get("content-type")||"").toLowerCase();
-        if(contentType.includes("text/html"))throw new Error("Server returned HTML instead of a JavaScript module (check the deployed asset path).");
+        if(contentType.includes("text/html"))throw new Error("Server returned HTML instead of a JavaScript module at "+path+".");
+        if(!_0x7b30)throw new Error("BareMux is not connected yet; transport setup cannot continue.");
         await _0x7b30.setTransport(path,args);
         return path;
       }catch(error){
@@ -4334,7 +4333,7 @@ showPage(p);});});
     throw new Error("Could not load "+name+" transport from any deployed asset path. "+failures.join(" | "));
   }
 
-  async function _0x8a20(autoRepairAttempted=false){
+    async function _0x8a20(autoRepairAttempted=false){
     if(_0x51a2)return _0x51a2;
     _0x51a2=(async()=>{
       const user=window.neuralChatAuth&&window.neuralChatAuth.currentUser;
