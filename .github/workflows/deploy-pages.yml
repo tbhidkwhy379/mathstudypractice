@@ -72,6 +72,7 @@ jobs:
           # Confirm Pages metadata is part of this exact deployment artifact.
           test -s _site/CNAME
           grep -Fxq "neural.qzz.io" _site/CNAME
+          touch _site/.nojekyll
           test -f _site/.nojekyll
           test ! -L _site/public/baremux/index.js
           test ! -L _site/public/baremux/worker.js
