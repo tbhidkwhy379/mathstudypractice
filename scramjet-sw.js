@@ -112,18 +112,51 @@ self.addEventListener("activate", event => {
   event.waitUntil(self.clients.claim());
 });
 
+async function announceBrowserRecovery(event, error, requestUrl) {
+  // Only announce failed top-level navigations. Failed subresources inside a
+  // proxied site must not reload the entire browser tab.
+  if (event.request.mode !== "navigate") return;
+
+  const message = error && error.message ? error.message : String(error);
+  const recoverable = /VersionError|InvalidStateError|QuotaExceededError|AbortError|IndexedDB|database|config.*(missing|invalid)|Failed to fetch|NetworkError|transport|Wisp|WebAssembly|wasm|service worker/i.test(message);
+  if (!recoverable) return;
+
+  try {
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const payload = {
+      $neuralScramjetRecoveryNeeded: true,
+      proxyPath: requestUrl.pathname,
+      reason: message,
+      at: Date.now()
+    };
+    clients.forEach(client => {
+      try { client.postMessage(payload); } catch (postError) {}
+    });
+  } catch (notifyError) {
+    console.warn("[Neural Scramjet] Could not notify Neural about a recoverable browser error:", notifyError);
+  }
+}
+
 self.addEventListener("fetch", event => {
   const requestUrl = new URL(event.request.url);
   // Only proxy Scramjet routes; let normal app and static-asset requests pass through.
   if (requestUrl.origin !== self.location.origin || !requestUrl.pathname.startsWith(SCRAMJET_PREFIX)) return;
 
   event.respondWith(
-    handleScramjetRequest(event).catch(error => {
+    handleScramjetRequest(event).catch(async error => {
       console.error("[Neural Scramjet] Request failed:", error);
+      await announceBrowserRecovery(event, error, requestUrl);
       return new Response(
-        "Scramjet could not load this website. Check the Wisp transport connection and try again.\n" +
+        "Scramjet could not load this website. Neural is checking whether the browser can repair it automatically.\\n" +
           (error && error.message ? error.message : String(error)),
-        { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+        {
+          status: 502,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Neural-Recovery": "attempted"
+          }
+        }
       );
     })
   );
