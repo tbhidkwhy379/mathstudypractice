@@ -3956,6 +3956,77 @@ showPage(p);});});
     if(_0x2c80)_0x2c80.textContent=message;
     if(_0x9d12)_0x9d12.className="uv-state-dot"+(kind==="ready"?" ready":kind==="error"?" error":"");
   }
+
+  // Keep recovery narrowly scoped to Neural/Scramjet-owned browser state.
+  // Never clear all cookies, all IndexedDB databases, or unrelated app caches.
+  async function _0xRefreshAssets(){
+    try{
+      if("caches" in window){
+        const keys=await caches.keys();
+        for(const key of keys){
+          if(/^(?:neural|scramjet|baremux)(?:[-_]|$)/i.test(key)){
+            try{await caches.delete(key);}catch(error){console.warn("[Neural Recovery] Could not clear owned cache "+key,error);}
+          }
+        }
+      }
+    }catch(error){console.warn("[Neural Recovery] Cache cleanup was unavailable:",error);}
+
+    try{
+      const registration=await navigator.serviceWorker?.getRegistration?.(SCRAMJET_SW_SCOPE);
+      if(registration){
+        await registration.update();
+        if(registration.waiting)registration.waiting.postMessage({$neuralScramjetSkipWaiting:true});
+      }
+    }catch(error){console.warn("[Neural Recovery] Service worker refresh failed:",error);}
+  }
+
+  function _0xRetryableStatus(status){
+    return status===408||status===425||status===429||status===500||status===502||status===503||status===504;
+  }
+
+  async function _0xFetchWithRetry(url,options={},attempts=3){
+    let lastError=null;
+    for(let attempt=0;attempt<attempts;attempt++){
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch(url,{...options,signal:controller.signal});
+        clearTimeout(timeout);
+        if(response.ok)return response;
+        const error=new Error(url+" returned HTTP "+response.status+" "+response.statusText);
+        error.status=response.status;
+        if(!_0xRetryableStatus(response.status)||attempt===attempts-1)throw error;
+        lastError=error;
+      }catch(error){
+        clearTimeout(timeout);
+        lastError=error;
+        const retryable=!Number.isFinite(error.status)||_0xRetryableStatus(error.status)||error.name==="AbortError"||error.name==="TypeError";
+        if(!retryable||attempt===attempts-1)throw error;
+      }
+      await _0x0b71(350*(attempt+1));
+    }
+    throw lastError||new Error("The browser could not fetch "+url);
+  }
+
+  function _0xIsStorageError(error){
+    const message=error&&error.message?error.message:String(error);
+    return /VersionError|QuotaExceededError|InvalidStateError|AbortError|IndexedDB|\$scramjet|database version|object store|requested version.*less than.*existing/i.test(message);
+  }
+
+  function _0xIsTransientBrowserError(error){
+    const message=error&&error.message?error.message:String(error);
+    return /NetworkError|Failed to fetch|Load failed|fetch failed|HTTP 5\\d\\d|HTTP 429|timeout|timed out|SharedWorker|BareMux|transport|Wisp|service worker.*(activate|control|update)|dynamically imported module|Loading chunk/i.test(message);
+  }
+
+  function _0xReloadOnce(reason){
+    const key="neural-auto-reload-"+String(reason||"recover").replace(/[^a-z0-9_-]/gi,"").slice(0,48);
+    try{
+      if(sessionStorage.getItem(key)==="1")return false;
+      sessionStorage.setItem(key,"1");
+    }catch(error){return false;}
+    location.reload();
+    return true;
+  }
   function _0x8d03(worker){
     if(!worker)return "";
     try{return new URL(worker.scriptURL).pathname;}catch(e){return "";}
