@@ -4015,7 +4015,7 @@ showPage(p);});});
 
   function _0xIsTransientBrowserError(error){
     const message=error&&error.message?error.message:String(error);
-    return /NetworkError|Failed to fetch|Load failed|fetch failed|HTTP 5\\d\\d|HTTP 429|timeout|timed out|SharedWorker|BareMux|transport|Wisp|service worker.*(activate|control|update)|dynamically imported module|Loading chunk/i.test(message);
+    return /NetworkError|Failed to fetch|Load failed|fetch failed|HTTP 5\d\d|HTTP 429|timeout|timed out|SharedWorker|BareMux|transport|Wisp|service worker.*(activate|control|update)|dynamically imported module|Loading chunk/i.test(message);
   }
 
   function _0xReloadOnce(reason){
@@ -4157,46 +4157,60 @@ showPage(p);});});
     return {repaired:true,version:repairedVersion};
   }
     async function _0x92d0(src){
-    // Probe the exact deployed URL first so a script.onerror does not hide
-    // whether Pages returned a 404, an HTML fallback, or a bad MIME type.
-    let response;
-    try{
-      response=await fetch(src,{cache:"no-store",credentials:"same-origin"});
-    }catch(error){
-      throw new Error(src+" fetch failed: "+(error&&error.message||String(error)));
-    }
-    if(!response.ok)throw new Error(src+" returned HTTP "+response.status+" "+response.statusText);
+    // Probe the exact deployed URL with bounded retries before injecting it.
+    const response=await _0xFetchWithRetry(src,{cache:"no-store",credentials:"same-origin"},3);
     const contentType=(response.headers.get("content-type")||"").toLowerCase();
     if(contentType.includes("text/html"))throw new Error(src+" returned HTML instead of JavaScript (content-type: "+contentType+"). Check the deployed Pages path and custom-domain routing.");
+
     const absolute=new URL(src,location.href).href;
     const existing=Array.from(document.scripts).find(script=>script.src===absolute);
-    if(existing){
-      if(existing.dataset.loaded==="true")return;
-      await new Promise((resolve,reject)=>{
-        existing.addEventListener("load",resolve,{once:true});
-        existing.addEventListener("error",()=>reject(new Error(src+" passed its HTTP check but the browser rejected the script element (content-type: "+(contentType||"missing")+").")),{once:true});
-      });
-      return;
-    }
+    if(existing&&existing.dataset.loaded==="true")return;
+    // A previous script.onerror leaves a dead element behind. Remove it so a
+    // retry can actually create a new request instead of waiting on an old event.
+    if(existing)existing.remove();
+
     await new Promise((resolve,reject)=>{
       const script=document.createElement("script");
+      let settled=false;
+      const finish=(error)=>{
+        if(settled)return;
+        settled=true;
+        clearTimeout(timer);
+        if(error){script.remove();reject(error);}
+        else{script.dataset.loaded="true";resolve();}
+      };
+      const timer=setTimeout(()=>finish(new Error(src+" did not finish loading within 15 seconds.")),15000);
       script.src=src;
       script.async=true;
-      script.onload=()=>{script.dataset.loaded="true";resolve();};
-      script.onerror=()=>reject(new Error(src+" passed its HTTP check (HTTP "+response.status+", "+(contentType||"no content-type")+") but the browser rejected the script element. Check MIME type, CSP, and the response body."));
+      script.onload=()=>finish();
+      script.onerror=()=>finish(new Error(src+" passed its HTTP check (HTTP "+response.status+", "+(contentType||"no content-type")+") but the browser rejected the JavaScript file. Check MIME type, CSP, or try the alternate asset path."));
       document.head.appendChild(script);
     });
   }
-  async function _0x92d1(paths){
+
+  async function _0x92d1(paths,recoveryAttempted=false){
     const failures=[];
+    let hasTransientFailure=false;
     for(const candidate of paths){
       const path=APP_ASSET(candidate);
       try{await _0x92d0(path);return path;}
-      catch(error){failures.push(path+": "+(error&&error.message||String(error)));}
+      catch(error){
+        const message=error&&error.message?error.message:String(error);
+        failures.push(path+": "+message);
+        if(_0xIsTransientBrowserError(error))hasTransientFailure=true;
+      }
+    }
+
+    // A stale app cache or worker can make every fallback path fail at once.
+    // Refresh only Neural-owned caches/worker state, then retry the candidates once.
+    if(hasTransientFailure&&!recoveryAttempted){
+      _0x4f2b("A browser asset did not load. Refreshing Neural's cached files and retrying…");
+      await _0xRefreshAssets();
+      return _0x92d1(paths,true);
     }
     throw new Error("Could not load a required browser asset from any deployed path. "+failures.join(" | "));
   }
-  async function _0x1e5a(){
+    async function _0x1e5a(){
     const registrations=await navigator.serviceWorker.getRegistrations();
     for(const registration of registrations){
       try{
