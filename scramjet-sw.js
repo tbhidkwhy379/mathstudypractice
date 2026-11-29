@@ -39,9 +39,19 @@ self.addEventListener("message", event => {
 });
 
 async function handleScramjetRequest(event) {
+  const requestUrl = new URL(event.request.url);
+
+  if (!requestUrl.pathname.startsWith(SCRAMJET_PREFIX)) {
+    return new Response(
+      "The request reached the Scramjet handler without a valid proxy prefix: " + requestUrl.pathname,
+      { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+    );
+  }
+
   await scramjet.loadConfig();
 
-  // Avoid the old opaque "Cannot read properties of undefined (reading 'prefix')" failure.
+  // Never let a /scramjet/ URL fall through to GitHub Pages. A normal static
+  // fetch here produces a misleading GitHub Pages 404 instead of a proxy error.
   if (
     !scramjet.config ||
     scramjet.config.prefix !== SCRAMJET_PREFIX ||
@@ -49,12 +59,30 @@ async function handleScramjetRequest(event) {
     !scramjet.config.files.wasm
   ) {
     throw new Error(
-      "Scramjet worker configuration is missing or invalid. Reopen app.html and let Scramjet initialize before browsing."
+      "Scramjet worker configuration is missing or invalid. Expected prefix " +
+      SCRAMJET_PREFIX + " but received " +
+      (scramjet.config && scramjet.config.prefix || "(missing)") +
+      ". Reopen app.html and let Scramjet initialize before browsing."
     );
   }
 
-  if (scramjet.route(event)) return scramjet.fetch(event);
-  return fetch(event.request);
+  if (!scramjet.route(event)) {
+    const message =
+      "Scramjet did not recognise this proxy URL. URL: " +
+      requestUrl.href + " | worker origin: " + self.location.origin +
+      " | configured prefix: " + scramjet.config.prefix;
+    console.error("[Neural Scramjet] " + message);
+    return new Response(message, {
+      status: 502,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+
+  const response = await scramjet.fetch(event);
+  if (!response) {
+    throw new Error("Scramjet returned an empty response for " + requestUrl.href);
+  }
+  return response;
 }
 
 self.addEventListener("message", event => {
