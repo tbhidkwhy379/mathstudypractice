@@ -82,6 +82,21 @@ jobs:
           test ! -L _site/epoxy/index.module.js
           test ! -L _site/libcurl/index.module.js
           test ! -e _site/uv
+          # Parse every inline JavaScript block so path/worker edits cannot ship
+          # with a syntax error hidden inside the HTML application shell.
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const html = readFileSync("_site/app.html", "utf8");
+          const scripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error("No inline application scripts were found.");
+          scripts.forEach((match, index) => {
+            if (match[1].trim()) {
+              try { new Function(match[1]); }
+              catch (error) { throw new Error("Inline script " + (index + 1) + " failed syntax validation: " + error.message); }
+            }
+          });
+          console.log("Validated " + scripts.length + " inline application scripts.");
+          NODE
           touch _site/.nojekyll
 
       - name: Configure Pages
