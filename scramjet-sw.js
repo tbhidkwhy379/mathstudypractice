@@ -1,6 +1,6 @@
 // The service worker can be installed either at the custom-domain root or
 // below the repository path on github.io project Pages.
-const APP_BASE_PATH = new URL(self.registration.scope).pathname.replace(/\\/$/, "");
+const APP_BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, "");
 importScripts(APP_BASE_PATH + "/scram/scramjet.all.js");
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
