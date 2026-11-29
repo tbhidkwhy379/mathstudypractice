@@ -4021,19 +4021,34 @@ showPage(p);});});
       throw new Error("Scramjet IndexedDB is missing required stores: "+missingStores.join(", ")+". Close any old Neural browser session and reload.");
     }
   }
-  function _0x92d0(src){
-    return new Promise((resolve,reject)=>{
-      const absolute=new URL(src,location.href).href;
-      const existing=Array.from(document.scripts).find(script=>script.src===absolute);
-      if(existing){
-        if(existing.dataset.loaded==="true"){resolve();return;}
+  async function _0x92d0(src){
+    // Probe the exact deployed URL first so a script.onerror does not hide
+    // whether Pages returned a 404, an HTML fallback, or a bad MIME type.
+    let response;
+    try{
+      response=await fetch(src,{cache:"no-store",credentials:"same-origin"});
+    }catch(error){
+      throw new Error(src+" fetch failed: "+(error&&error.message||String(error)));
+    }
+    if(!response.ok)throw new Error(src+" returned HTTP "+response.status+" "+response.statusText);
+    const contentType=(response.headers.get("content-type")||"").toLowerCase();
+    if(contentType.includes("text/html"))throw new Error(src+" returned HTML instead of JavaScript (content-type: "+contentType+"). Check the deployed Pages path and custom-domain routing.");
+    const absolute=new URL(src,location.href).href;
+    const existing=Array.from(document.scripts).find(script=>script.src===absolute);
+    if(existing){
+      if(existing.dataset.loaded==="true")return;
+      await new Promise((resolve,reject)=>{
         existing.addEventListener("load",resolve,{once:true});
-        existing.addEventListener("error",()=>reject(new Error("Could not load "+src)),{once:true});
-        return;
-      }
-      const script=document.createElement("script");script.src=src;script.async=true;
+        existing.addEventListener("error",()=>reject(new Error(src+" passed its HTTP check but the browser rejected the script element (content-type: "+(contentType||"missing")+").")),{once:true});
+      });
+      return;
+    }
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=src;
+      script.async=true;
       script.onload=()=>{script.dataset.loaded="true";resolve();};
-      script.onerror=()=>reject(new Error("Could not load Scramjet asset: "+src));
+      script.onerror=()=>reject(new Error(src+" passed its HTTP check (HTTP "+response.status+", "+(contentType||"no content-type")+") but the browser rejected the script element. Check MIME type, CSP, and the response body."));
       document.head.appendChild(script);
     });
   }
@@ -4178,13 +4193,13 @@ showPage(p);});});
       if(!("SharedWorker" in window))throw new Error("This browser does not support SharedWorker, which BareMux requires.");
       _0x4f2b("Loading BareMux transport…");
       const baremuxAsset=await _0x92d1([
-        "/baremux/index.js?v=baremux-root-3",
-        "/public/baremux/index.js?v=baremux-public-3"
+        "/public/baremux/index.js?v=baremux-public-4",
+        "/baremux/index.js?v=baremux-root-4"
       ]);
       if(!window.BareMux||typeof window.BareMux.BareMuxConnection!=="function")throw new Error("BareMux script loaded from "+baremuxAsset+" but its API is missing.");
       const baremuxWorker=baremuxAsset.startsWith("/public/")
-        ?"/public/baremux/worker.js?v=baremux-public-3"
-        :"/baremux/worker.js?v=baremux-root-3";
+        ?"/public/baremux/worker.js?v=baremux-public-4"
+        :"/baremux/worker.js?v=baremux-root-4";
       _0x7b30=new window.BareMux.BareMuxConnection(baremuxWorker);
       _0x4f2b("Connecting to the Wisp transport…");
       try{
