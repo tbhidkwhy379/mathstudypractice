@@ -4517,7 +4517,67 @@ showPage(p);});});
       renderBrowserTabs();
     }
   }
-  async function _0x9c31(raw){
+  async function _0xAutoRepairProxy(reason,record){
+    if(!record||!browserTabs.includes(record)||!record.url)return false;
+    const failedUrl=record.url;
+    if(record._neuralRepairing)return false;
+    if(record._neuralRecoveredFor===failedUrl){
+      _0x4f2b("Neural already tried an automatic repair for this page. Check your connection and try Reload.","error");
+      return false;
+    }
+    if(navigator.onLine===false){
+      record._neuralPendingRecovery=String(reason||"Network connection lost.");
+      _0x4f2b("You're offline. Neural will retry the browser repair when the connection returns.","error");
+      return false;
+    }
+
+    record._neuralRepairing=true;
+    record._neuralRecoveredFor=failedUrl;
+    const storageIssue=_0xIsStorageError(new Error(String(reason||"")))||
+      /Scramjet.*(config|storage).*(missing|invalid|failed)|config record is missing/i.test(String(reason||""));
+    try{
+      _0x4f2b(storageIssue
+        ?"A Scramjet storage error was detected. Repairing local proxy data and restoring tabs…"
+        :"A browser proxy error was detected. Refreshing the worker and transport, then restoring tabs…");
+      if(storageIssue)await _0x6c1f(true);
+      await _0xRefreshAssets();
+
+      // Recreate the controller/transport only after repairing shared browser state.
+      // This resets proxy sessions, but leaves Neural login and account data untouched.
+      _0x51a2=null;
+      _0x7b30=null;
+      _0x8f21=null;
+      _0xa14c=null;
+      await _0x8a20(true);
+
+      const mount=_0x3e91("sj-frame-mount");
+      if(!mount)throw new Error("The browser frame container is not available for recovery.");
+      const tabsToRestore=browserTabs.slice();
+      for(const tab of tabsToRestore){
+        const targetUrl=tab.url;
+        try{tab.frame&&tab.frame.remove();}catch(error){}
+        const handle=_0xBindBrowserTabFrame(tab,mount);
+        if(targetUrl)handle.go(targetUrl);
+      }
+      browserTabs.forEach(tab=>{tab.frame.style.display=tab===activeBrowserTab?"block":"none";});
+      _0xa14c=activeBrowserTab&&activeBrowserTab.handle||null;
+      if(_0x3e91("sj-browser-stage"))_0x3e91("sj-browser-stage").hidden=false;
+      if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=true;
+      if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value=failedUrl;
+      renderBrowserTabs();
+      _0x4f2b("Automatic repair completed. Reloading your open browser tabs…","ready");
+      console.info("[Neural Recovery] Recreated Scramjet and restored "+tabsToRestore.length+" browser tab(s).");
+      return true;
+    }catch(error){
+      console.error("[Neural Recovery] Automatic proxy repair failed:",error);
+      _0x4f2b("Automatic repair could not fix this page: "+(error&&error.message||String(error)),"error");
+      return false;
+    }finally{
+      record._neuralRepairing=false;
+    }
+  }
+
+  async function _0x9c31(raw,recoveryAttempted=false){
     const user=window.neuralChatAuth&&window.neuralChatAuth.currentUser;
     if(!user||user.isAnonymous||!user.emailVerified){
       _0x4f2b("Sign in with your verified email before using the Web Unblocker.","error");
