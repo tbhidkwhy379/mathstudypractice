@@ -89,6 +89,16 @@ async function handleScramjetRequest(event) {
 }
 
 self.addEventListener("message", event => {
+  if (event.data && event.data.$neuralScramjetCloseForRepair === true) {
+    // Close this worker instance so any IndexedDB connection it owns is released.
+    // The registration stays installed and can start again after the repair.
+    event.waitUntil((async () => {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      self.close();
+    })());
+    return;
+  }
+
   if (event.data && event.data.$neuralScramjetSkipWaiting === true) {
     event.waitUntil(self.skipWaiting());
   }
