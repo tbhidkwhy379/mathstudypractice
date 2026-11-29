@@ -4,12 +4,13 @@
  * Never put Groq, Hyperbeam, Turnstile secret, Firebase service-account,
  * passphrase, or token-signing secrets in this file.
  */
+const NEURAL_APP_BASE = window.location.pathname.replace(/\\/(?:app|index)\\.html$/i, "").replace(/\\/+$/, "");
 window.NEURAL_CONFIG = Object.freeze({
   // Cloudflare Worker URLs. Keep the trailing slash.
   aiApiUrl: "https://api.sapktaayush.workers.dev/",
   gatekeeperUrl: "https://gatekeeper.sapktaayush.workers.dev/",
   wispUrl: "wss://proxy-scramjet-8xz5.onrender.com/wisp/",
-  scramjetPrefix: "/scramjet/",
+  scramjetPrefix: NEURAL_APP_BASE + "/scramjet/",
 
   // Public Cloudflare Turnstile site key (not the secret key).
   turnstileSiteKey: "0x4AAAAAAGWlP_bSshAjBaAh",
