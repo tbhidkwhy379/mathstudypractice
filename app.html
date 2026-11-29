@@ -3942,7 +3942,7 @@ showPage(p);});});
   // GitHub Pages project sites are hosted below /<repository>/, while the
   // custom domain is hosted at /. Build every local asset URL from app.html's
   // actual directory so both deployment shapes work.
-  const APP_BASE_PATH=location.pathname.replace(/\\/(?:app|index)\\.html$/i,"").replace(/\\/+$/,"");
+  const APP_BASE_PATH=location.pathname.replace(/\/(?:app|index)\.html$/i,"").replace(/\/+$/,"");
   const APP_ASSET=path=>APP_BASE_PATH+(String(path).startsWith("/")?String(path):"/"+path);
   const WISP_URL=window.NEURAL_CONFIG?.wispUrl||"";
   const SCRAMJET_PREFIX=window.NEURAL_CONFIG?.scramjetPrefix||APP_ASSET("/scramjet/");
