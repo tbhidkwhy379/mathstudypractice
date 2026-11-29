@@ -4387,21 +4387,26 @@ showPage(p);});});
     })().catch(async error=>{
       _0x51a2=null;
       const originalMessage=error&&error.message?error.message:String(error);
-      const versionMismatch=/VersionError|requested version.*less than.*existing|less than the existing version/i.test(originalMessage);
+      const storageIssue=_0xIsStorageError(error)||/Scramjet.*(config|storage).*(missing|invalid|failed)/i.test(originalMessage);
+      const recoverable=storageIssue||_0xIsTransientBrowserError(error)||/could not load .* transport|Scramjet.*(service worker|controller|initialis)/i.test(originalMessage);
 
-      // One automatic retry for a stale or upgraded $scramjet IndexedDB database.
-      // A second failure is surfaced normally to avoid an infinite repair loop.
-      if(!autoRepairAttempted&&versionMismatch){
+      // One controlled browser-side repair attempt. Storage resets are limited
+      // to the $scramjet database; transport/cache failures keep user data intact.
+      if(!autoRepairAttempted&&recoverable){
         try{
-          _0x4f2b("Detected a Scramjet storage version mismatch. Automatically repairing it…");
+          _0x4f2b(storageIssue
+            ?"Repairing Scramjet's local browser storage automatically…"
+            :"Refreshing Neural's browser connection and cached assets…");
+          if(storageIssue)await _0x6c1f(true);
+          await _0xRefreshAssets();
+          _0x7b30=null;
           _0x8f21=null;
           _0xa14c=null;
-          await _0x6c1f(true);
-          console.info("[Neural Scramjet] Version mismatch repaired; retrying initialization once.");
+          console.info("[Neural Recovery] Retrying Scramjet initialization after browser repair:",originalMessage);
           return await _0x8a20(true);
         }catch(repairError){
           const repairMessage=repairError&&repairError.message?repairError.message:String(repairError);
-          error=new Error(originalMessage+" Automatic repair was attempted but did not finish: "+repairMessage);
+          error=new Error(originalMessage+" Automatic browser repair was attempted but could not complete: "+repairMessage);
         }
       }
 
