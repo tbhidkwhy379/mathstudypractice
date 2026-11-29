@@ -4443,6 +4443,8 @@ showPage(p);});});
           _0xAutoRepairProxy(bodyText,record);
           return;
         }
+        record._neuralRecoveredFor="";
+        record._neuralPendingRecovery=null;
         const title=doc&&doc.title;
         if(title){record.title=title.slice(0,48)||record.title;renderBrowserTabs();}
       }catch(error){}
@@ -4450,6 +4452,8 @@ showPage(p);});});
     });
     record.handle.addEventListener("urlchange",event=>{
       if(event&&event.url){
+        if(record.url!==event.url)record._neuralRecoveredFor="";
+        record._neuralPendingRecovery=null;
         record.url=event.url;
         if(activeBrowserTab===record&&_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value=event.url;
         renderBrowserTabs();
@@ -4814,7 +4818,80 @@ showPage(p);});});
       _0x6d84();
     }
   });
-  window.NeuralUnblocker={initialize:_0x8a20,launch:_0x9c31,defaultUrl:DEFAULT_URL,wisp:WISP_URL,fullscreen:_0x4b09};
+  // Service-worker recovery messages are sent only for failed top-level proxy
+  // navigations. Match the failed route to its tab before attempting a repair.
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("message",event=>{
+      const message=event.data;
+      if(!message||message.$neuralScramjetRecoveryNeeded!==true)return;
+      const target=browserTabs.find(tab=>{
+        try{
+          const frameUrl=new URL(tab.frame&&tab.frame.src||"",location.href);
+          return frameUrl.origin===location.origin&&frameUrl.pathname===message.proxyPath;
+        }catch(error){return false;}
+      })||(browserTabs.length===1?browserTabs[0]:null);
+      if(target)void _0xAutoRepairProxy(message.reason||"Scramjet reported a recoverable navigation error.",target);
+    });
+  }
+
+  window.addEventListener("online",()=>{
+    const pending=browserTabs.filter(tab=>tab._neuralPendingRecovery);
+    pending.forEach(tab=>{
+      const reason=tab._neuralPendingRecovery;
+      tab._neuralPendingRecovery=null;
+      void _0xAutoRepairProxy(reason,tab);
+    });
+    if(!pending.length&&_0x3e91("view-unblocker")?.classList.contains("active")){
+      _0x4f2b("Connection restored. Neural is ready to retry your page.","ready");
+    }
+  });
+  window.addEventListener("offline",()=>{
+    if(_0x3e91("view-unblocker")?.classList.contains("active")){
+      _0x4f2b("Connection lost. Neural will retry recoverable browser errors when you're back online.","error");
+    }
+  });
+
+  // Repair stale app bundles once when the browser reports a failed dynamic
+  // import/chunk. Unrelated JavaScript errors are logged but never auto-reloaded.
+  let _0xModuleRecoveryStarted=false;
+  function _0xHandleModuleLoadFailure(error){
+    const message=error&&error.message?error.message:String(error||"");
+    if(!/dynamically imported module|Loading chunk|ChunkLoadError|Importing a module script failed/i.test(message))return;
+    if(_0xModuleRecoveryStarted)return;
+    _0xModuleRecoveryStarted=true;
+    console.warn("[Neural Recovery] Refreshing stale application assets after module-load failure:",message);
+    void _0xRefreshAssets().finally(()=>_0xReloadOnce("module-load"));
+  }
+  window.addEventListener("error",event=>_0xHandleModuleLoadFailure(event.error||event.message));
+  window.addEventListener("unhandledrejection",event=>{
+    const error=event.reason;
+    const message=error&&error.message?error.message:String(error||"");
+    if(/dynamically imported module|Loading chunk|ChunkLoadError|Importing a module script failed/i.test(message)){
+      event.preventDefault();
+      _0xHandleModuleLoadFailure(error);
+      return;
+    }
+    const unblocker=_0x3e91("view-unblocker");
+    if(unblocker&&unblocker.classList.contains("active")&&activeBrowserTab&&(_0xIsStorageError(error)||_0xIsTransientBrowserError(error))){
+      event.preventDefault();
+      void _0xAutoRepairProxy(message,activeBrowserTab);
+    }
+  });
+  window.addEventListener("load",()=>{
+    // A successful clean load clears the one-shot module-recovery guard.
+    setTimeout(()=>{
+      try{sessionStorage.removeItem("neural-auto-reload-module-load");}catch(error){}
+    },15000);
+  },{once:true});
+
+  window.NeuralUnblocker={
+    initialize:_0x8a20,
+    launch:_0x9c31,
+    defaultUrl:DEFAULT_URL,
+    wisp:WISP_URL,
+    fullscreen:_0x4b09,
+    repair:async()=>_0xAutoRepairProxy("Manual browser repair requested.",activeBrowserTab)
+  };
 })();
 </script>
 
