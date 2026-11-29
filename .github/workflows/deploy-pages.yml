@@ -55,8 +55,8 @@ jobs:
           test -f _site/public/scram/scramjet.all.js
           test -f _site/public/scram/scramjet.wasm.wasm
           test -f _site/public/scram/scramjet.sync.js
-          test -f _site/public/baremux/index.js
-          test -f _site/public/baremux/worker.js
+          test -s _site/public/baremux/index.js
+          test -s _site/public/baremux/worker.js
           test -f _site/public/libcurl/index.mjs
           test -f _site/public/epoxy/index.mjs
           test -f _site/public/libcurl/index.module.js
@@ -64,8 +64,12 @@ jobs:
           test -f _site/scram/scramjet.all.js
           test -f _site/scram/scramjet.wasm.wasm
           test -f _site/scram/scramjet.sync.js
-          test -f _site/baremux/index.js
-          test -f _site/baremux/worker.js
+          test -s _site/baremux/index.js
+          test -s _site/baremux/worker.js
+          test ! -L _site/public/baremux/index.js
+          test ! -L _site/public/baremux/worker.js
+          test ! -L _site/baremux/index.js
+          test ! -L _site/baremux/worker.js
           test -f _site/libcurl/index.mjs
           test -f _site/epoxy/index.mjs
           test -f _site/libcurl/index.module.js
