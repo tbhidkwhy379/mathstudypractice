@@ -66,6 +66,13 @@ jobs:
           test -f _site/scram/scramjet.sync.js
           test -s _site/baremux/index.js
           test -s _site/baremux/worker.js
+          # Verify the two published BareMux locations are exact file copies.
+          cmp --silent _site/public/baremux/index.js _site/baremux/index.js
+          cmp --silent _site/public/baremux/worker.js _site/baremux/worker.js
+          # Confirm Pages metadata is part of this exact deployment artifact.
+          test -s _site/CNAME
+          grep -Fxq "neural.qzz.io" _site/CNAME
+          test -f _site/.nojekyll
           test ! -L _site/public/baremux/index.js
           test ! -L _site/public/baremux/worker.js
           test ! -L _site/baremux/index.js
