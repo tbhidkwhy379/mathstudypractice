@@ -4,7 +4,7 @@
  * Never put Groq, Hyperbeam, Turnstile secret, Firebase service-account,
  * passphrase, or token-signing secrets in this file.
  */
-const NEURAL_APP_BASE = window.location.pathname.replace(/\\/(?:app|index)\\.html$/i, "").replace(/\\/+$/, "");
+const NEURAL_APP_BASE = window.location.pathname.replace(/\/(?:app|index)\.html$/i, "").replace(/\/+$/, "");
 window.NEURAL_CONFIG = Object.freeze({
   // Cloudflare Worker URLs. Keep the trailing slash.
   aiApiUrl: "https://api.sapktaayush.workers.dev/",
