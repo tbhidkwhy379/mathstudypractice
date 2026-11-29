@@ -4462,7 +4462,7 @@ showPage(p);});});
   function _0x2e4b(){
     const mount=_0x3e91("sj-frame-mount");
     if(!mount)throw new Error("The Scramjet browser frame container is missing.");
-    if(activeBrowserTab)return activeBrowserTab.frame;
+    if(activeBrowserTab)return activeBrowserTab.handle;
     const record={id:++browserTabCounter,title:"New tab",url:"",handle:null,frame:null,_neuralRepairing:false,_neuralRecoveredFor:""};
     browserTabs.push(record);
     activeBrowserTab=record;
@@ -4592,7 +4592,12 @@ showPage(p);});});
       if(stage)stage.hidden=false;
       const startPage=_0x3e91("sj-start-page");
       if(startPage)startPage.hidden=true;
-      if(activeBrowserTab){activeBrowserTab.url=destination;try{activeBrowserTab.title=new URL(destination).hostname;}catch(e){activeBrowserTab.title="Loading…";}}
+      if(activeBrowserTab){
+        if(activeBrowserTab.url!==destination)activeBrowserTab._neuralRecoveredFor="";
+        activeBrowserTab._neuralPendingRecovery=null;
+        activeBrowserTab.url=destination;
+        try{activeBrowserTab.title=new URL(destination).hostname;}catch(e){activeBrowserTab.title="Loading…";}
+      }
       const tabTitle=_0x3e91("sj-tab-title");
       if(tabTitle)tabTitle.textContent=activeBrowserTab?activeBrowserTab.title:"Loading…";
       renderBrowserTabs();
@@ -4612,8 +4617,14 @@ showPage(p);});});
           SCRAMJET_PREFIX+"."
         );
       }
-    }catch(error){_0x4f2b(error.message||"Could not open the website with Scramjet.","error");}
-    finally{if(_0x6a45)_0x6a45.disabled=false;}
+    }catch(error){
+      const recoverable=_0xIsStorageError(error)||_0xIsTransientBrowserError(error)||/invalid proxy address|Scramjet.*(config|worker|controller)/i.test(error&&error.message||String(error));
+      if(!recoveryAttempted&&recoverable&&activeBrowserTab){
+        await _0xAutoRepairProxy(error.message||String(error),activeBrowserTab);
+      }else{
+        _0x4f2b(error.message||"Could not open the website with Scramjet.","error");
+      }
+    }finally{if(_0x6a45)_0x6a45.disabled=false;}
   }
   window.openNeuralUnblocker=async function(){
     let user=window.neuralChatAuth&&window.neuralChatAuth.currentUser;
