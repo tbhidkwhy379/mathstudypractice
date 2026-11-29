@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { scramjetPath } from "@mercuryworkshop/scramjet/path";
@@ -21,8 +21,11 @@ function copyPackage(sourceDir, targetDir, label) {
 }
 
 function requireFiles(directory, files, label) {
-  const missing = files.filter(file => !existsSync(path.join(directory, file)));
-  if (missing.length) throw new Error(label + " is missing required files: " + missing.join(", "));
+  const missing = files.filter(file => {
+    const fullPath = path.join(directory, file);
+    return !existsSync(fullPath) || !statSync(fullPath).isFile() || statSync(fullPath).size === 0;
+  });
+  if (missing.length) throw new Error(label + " is missing or empty required files: " + missing.join(", "));
 }
 
 const scramjetTarget = path.join(publicDir, "scram");
