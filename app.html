@@ -3970,17 +3970,18 @@ showPage(p);});});
   // Repair Scramjet IndexedDB stores with an additive version upgrade.
   // Never delete the database: a service-worker or stale connection can block deletion
   // even when the user has only one visible Neural tab.
-  async function _0x6c1f(){
+  async function _0x6c1f(forceReset=false){
     if(!window.indexedDB)throw new Error("This browser does not support IndexedDB.");
     const databaseName="$scramjet";
+    const expectedVersion=1;
     const requiredStores=["config","cookies","redirectTrackers","referrerPolicies","publicSuffixList"];
 
     const openDatabase=version=>new Promise((resolve,reject)=>{
       let request,settled=false;
       const timeout=setTimeout(()=>{
         finish();
-        reject(new Error("Scramjet storage is locked by an older browser connection. Fully quit Chrome (not just the tab), reopen it, then reload Neural."));
-      },8000);
+        reject(new Error("Scramjet storage is locked by another browser connection. Neural has requested other tabs and its service worker to close the database. Close other Neural windows and retry if the repair still cannot finish."));
+      },10000);
       function finish(){
         if(settled)return false;
         settled=true;
@@ -4009,26 +4010,82 @@ showPage(p);});});
         if(finish())reject(request.error||new Error("Could not open Scramjet's IndexedDB database."));
       };
       request.onblocked=()=>{
-        console.warn("[Neural Scramjet] IndexedDB upgrade is blocked by an older connection.");
+        console.warn("[Neural Scramjet] IndexedDB open is blocked by another connection.");
       };
     });
 
-    let db=await openDatabase();
-    let missingStores=requiredStores.filter(name=>!db.objectStoreNames.contains(name));
-    if(missingStores.length){
-      const nextVersion=db.version+1;
-      console.warn("[Neural Scramjet] Repairing incomplete IndexedDB stores with version "+nextVersion+":",missingStores);
+    const requestOtherContextsToClose=()=>{
+      try{
+        if("BroadcastChannel" in window){
+          const channel=new BroadcastChannel("neural-scramjet-db-repair");
+          channel.postMessage({type:"reload-for-repair",at:Date.now()});
+          channel.close();
+        }
+      }catch(error){console.warn("[Neural Scramjet] Could not notify other Neural tabs:",error);}
+      navigator.serviceWorker?.getRegistrations?.().then(registrations=>{
+        registrations.forEach(registration=>{
+          try{registration.active?.postMessage({$neuralScramjetCloseForRepair:true});}catch(error){}
+          try{registration.waiting?.postMessage({$neuralScramjetCloseForRepair:true});}catch(error){}
+        });
+        try{navigator.serviceWorker.controller?.postMessage({$neuralScramjetCloseForRepair:true});}catch(error){}
+      }).catch(error=>console.warn("[Neural Scramjet] Could not request service-worker shutdown:",error));
+    };
+
+    const deleteDatabase=()=>new Promise((resolve,reject)=>{
+      let request,settled=false,notified=false;
+      const timeout=setTimeout(()=>{
+        finish();
+        reject(new Error("Automatic Scramjet storage repair was blocked by another open connection. Close other Neural tabs/windows completely, then reload. Your normal Neural account data was not deleted."));
+      },12000);
+      function finish(){
+        if(settled)return false;
+        settled=true;
+        clearTimeout(timeout);
+        return true;
+      }
+      try{request=window.indexedDB.deleteDatabase(databaseName);}
+      catch(error){finish();reject(error);return;}
+      request.onsuccess=()=>{if(finish())resolve();};
+      request.onerror=()=>{if(finish())reject(request.error||new Error("Could not reset Scramjet storage."));};
+      request.onblocked=()=>{
+        console.warn("[Neural Scramjet] Scramjet database deletion is blocked; requesting other tabs and workers to close.");
+        if(!notified){notified=true;requestOtherContextsToClose();}
+      };
+    });
+
+    let db=null;
+    if(!forceReset)db=await openDatabase();
+    const missingStores=db
+      ?requiredStores.filter(name=>!db.objectStoreNames.contains(name))
+      :requiredStores.slice();
+    const wrongVersion=Boolean(db&&db.version!==expectedVersion);
+
+    if(!forceReset&&!wrongVersion&&missingStores.length===0){
       db.close();
-      db=await openDatabase(nextVersion);
-      missingStores=requiredStores.filter(name=>!db.objectStoreNames.contains(name));
+      return {repaired:false,version:expectedVersion};
     }
 
+    if(db)db.close();
+    console.warn("[Neural Scramjet] Repairing incompatible storage schema.",{
+      currentVersion:db?db.version:null,
+      expectedVersion,
+      missingStores,
+      forced:forceReset
+    });
+    _0x4f2b("Repairing Scramjet browser storage…");
+    await deleteDatabase();
+    db=await openDatabase(expectedVersion);
+    const stillMissing=requiredStores.filter(name=>!db.objectStoreNames.contains(name));
+    const repairedVersion=db.version;
     db.close();
-    if(missingStores.length){
-      throw new Error("Scramjet IndexedDB is missing required stores: "+missingStores.join(", ")+". Close any old Neural browser session and reload.");
+
+    if(repairedVersion!==expectedVersion||stillMissing.length){
+      throw new Error("Automatic Scramjet storage repair did not create the expected version 1 schema. Missing stores: "+(stillMissing.join(", ")||"none")+"; database version: "+repairedVersion+".");
     }
+    console.info("[Neural Scramjet] Storage repaired using schema version 1.");
+    return {repaired:true,version:repairedVersion};
   }
-  async function _0x92d0(src){
+    async function _0x92d0(src){
     // Probe the exact deployed URL first so a script.onerror does not hide
     // whether Pages returned a 404, an HTML fallback, or a bad MIME type.
     let response;
