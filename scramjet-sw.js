@@ -1,8 +1,11 @@
-importScripts("/scram/scramjet.all.js");
+// The service worker can be installed either at the custom-domain root or
+// below the repository path on github.io project Pages.
+const APP_BASE_PATH = new URL(self.registration.scope).pathname.replace(/\\/$/, "");
+importScripts(APP_BASE_PATH + "/scram/scramjet.all.js");
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
 const scramjet = new ScramjetServiceWorker();
-const SCRAMJET_PREFIX = "/scramjet/";
+const SCRAMJET_PREFIX = APP_BASE_PATH + "/scramjet/";
 
 // Wait for the app to confirm that the controller saved its config. Force a
 // fresh IndexedDB read so this worker also runs Scramjet's setConfig() and
