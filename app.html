@@ -3939,8 +3939,15 @@ showPage(p);});});
 </script>
 <script>
 (function(){
+  // GitHub Pages project sites are hosted below /<repository>/, while the
+  // custom domain is hosted at /. Build every local asset URL from app.html's
+  // actual directory so both deployment shapes work.
+  const APP_BASE_PATH=location.pathname.replace(/\\/(?:app|index)\\.html$/i,"").replace(/\\/+$/,"");
+  const APP_ASSET=path=>APP_BASE_PATH+(String(path).startsWith("/")?String(path):"/"+path);
   const WISP_URL=window.NEURAL_CONFIG?.wispUrl||"";
-  const SCRAMJET_PREFIX=window.NEURAL_CONFIG?.scramjetPrefix||"/scramjet/";
+  const SCRAMJET_PREFIX=window.NEURAL_CONFIG?.scramjetPrefix||APP_ASSET("/scramjet/");
+  const SCRAMJET_SW_PATH=APP_ASSET("/scramjet-sw.js");
+  const SCRAMJET_SW_SCOPE=APP_ASSET("/");
   const DEFAULT_URL="https://www.tiktok.com/";
   let _0x51a2=null,_0x7b30=null,_0x8f21=null,_0xa14c=null;
   const _0x3e91=id=>document.getElementById(id);
@@ -4054,7 +4061,8 @@ showPage(p);});});
   }
   async function _0x92d1(paths){
     const failures=[];
-    for(const path of paths){
+    for(const candidate of paths){
+      const path=APP_ASSET(candidate);
       try{await _0x92d0(path);return path;}
       catch(error){failures.push(path+": "+(error&&error.message||String(error)));}
     }
@@ -4071,27 +4079,27 @@ showPage(p);});});
         // Leave unrelated scoped service workers untouched.
         if(scopeUrl.origin===location.origin&&(
           scopePath==="/uv/"||scopePath.startsWith("/uv/")||
-          (scopePath==="/"&&activePath&&activePath!=="/scramjet-sw.js")
+          (scopePath==="/"&&activePath&&activePath!==SCRAMJET_SW_PATH)
         )){
           await registration.unregister();
         }
       }catch(error){console.warn("[Neural Scramjet] Could not remove a stale service worker registration:",error);}
     }
 
-    const registration=await navigator.serviceWorker.register("/scramjet-sw.js",{scope:"/",updateViaCache:"none"});
+    const registration=await navigator.serviceWorker.register(SCRAMJET_SW_PATH,{scope:SCRAMJET_SW_SCOPE,updateViaCache:"none"});
     try{await registration.update();}catch(error){console.warn("[Neural Scramjet] Worker update check failed; using installed worker:",error);}
     if(registration.waiting)registration.waiting.postMessage({$neuralScramjetSkipWaiting:true});
 
     await _0x4a6e(
-      ()=>Boolean(registration.active&&registration.active.state==="activated"&&_0x8d03(registration.active)==="/scramjet-sw.js"),
+      ()=>Boolean(registration.active&&registration.active.state==="activated"&&_0x8d03(registration.active)===SCRAMJET_SW_PATH),
       "Scramjet's updated service worker did not activate. Reload app.html and try again.",20000
     );
 
-    if(_0x8d03(navigator.serviceWorker.controller)!=="/scramjet-sw.js"){
+    if(_0x8d03(navigator.serviceWorker.controller)!==SCRAMJET_SW_PATH){
       await new Promise(resolve=>{
         let _0xctrlTimer=null;
         const _0xctrlChanged=()=>{
-          if(_0x8d03(navigator.serviceWorker.controller)==="/scramjet-sw.js"){
+          if(_0x8d03(navigator.serviceWorker.controller)===SCRAMJET_SW_PATH){
             clearTimeout(_0xctrlTimer);
             navigator.serviceWorker.removeEventListener("controllerchange",_0xctrlChanged);
             resolve();
@@ -4162,10 +4170,10 @@ showPage(p);});});
     // so browsers/CDNs cannot keep an earlier failed module response.
     const version="neural-20261129-1";
     const candidates=[
-      "/public/"+name+"/index.module.js?v="+version,
-      "/"+name+"/index.module.js?v="+version,
-      "/public/"+name+"/index.mjs?v="+version,
-      "/"+name+"/index.mjs?v="+version
+      APP_ASSET("/public/"+name+"/index.module.js?v="+version),
+      APP_ASSET("/"+name+"/index.module.js?v="+version),
+      APP_ASSET("/public/"+name+"/index.mjs?v="+version),
+      APP_ASSET("/"+name+"/index.mjs?v="+version)
     ];
     const failures=[];
     for(const path of candidates){
@@ -4193,13 +4201,13 @@ showPage(p);});});
       if(!("SharedWorker" in window))throw new Error("This browser does not support SharedWorker, which BareMux requires.");
       _0x4f2b("Loading BareMux transport…");
       const baremuxAsset=await _0x92d1([
-        "/public/baremux/index.js?v=baremux-public-4",
-        "/baremux/index.js?v=baremux-root-4"
+        "/public/baremux/index.js?v=baremux-public-5",
+        "/baremux/index.js?v=baremux-root-5"
       ]);
       if(!window.BareMux||typeof window.BareMux.BareMuxConnection!=="function")throw new Error("BareMux script loaded from "+baremuxAsset+" but its API is missing.");
-      const baremuxWorker=baremuxAsset.startsWith("/public/")
-        ?"/public/baremux/worker.js?v=baremux-public-4"
-        :"/baremux/worker.js?v=baremux-root-4";
+      const baremuxWorker=baremuxAsset.startsWith(APP_ASSET("/public/"))
+        ?APP_ASSET("/public/baremux/worker.js?v=baremux-public-5")
+        :APP_ASSET("/baremux/worker.js?v=baremux-root-5");
       _0x7b30=new window.BareMux.BareMuxConnection(baremuxWorker);
       _0x4f2b("Connecting to the Wisp transport…");
       try{
@@ -4212,7 +4220,7 @@ showPage(p);});});
         const selected=await _0x3d8e("libcurl",[{wisp:WISP_URL}]);
         _0x4f2b("Libcurl fallback selected ("+selected+"). Loading Scramjet…");
       }
-      const scramjetBundle=await _0x92d1(["/scram/scramjet.all.js?v=scramjet-root-2","/public/scram/scramjet.all.js?v=scramjet-public-2"]);
+      const scramjetBundle=await _0x92d1(["/scram/scramjet.all.js?v=scramjet-root-3","/public/scram/scramjet.all.js?v=scramjet-public-3"]);
       if(typeof window.$scramjetLoadController!=="function")throw new Error("Scramjet did not initialise. Loaded "+scramjetBundle+" but its controller API is missing.");
       // Repair IndexedDB before starting/activating Scramjet's service worker.
       // The worker can keep a $scramjet database connection open and block schema upgrades.
