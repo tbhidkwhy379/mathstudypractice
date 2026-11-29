@@ -4543,7 +4543,13 @@ showPage(p);});});
       _0x4f2b(storageIssue
         ?"A Scramjet storage error was detected. Repairing local proxy data and restoring tabs…"
         :"A browser proxy error was detected. Refreshing the worker and transport, then restoring tabs…");
-      if(storageIssue)await _0x6c1f(true);
+      const tabsToRestore=browserTabs.slice();
+      if(storageIssue){
+        // Close every local proxy iframe before deleting the shared database so
+        // this tab cannot hold the same database open while it is being repaired.
+        for(const tab of tabsToRestore){try{tab.frame&&tab.frame.remove();}catch(error){}}
+        await _0x6c1f(true);
+      }
       await _0xRefreshAssets();
 
       // Recreate the controller/transport only after repairing shared browser state.
@@ -4556,7 +4562,6 @@ showPage(p);});});
 
       const mount=_0x3e91("sj-frame-mount");
       if(!mount)throw new Error("The browser frame container is not available for recovery.");
-      const tabsToRestore=browserTabs.slice();
       for(const tab of tabsToRestore){
         const targetUrl=tab.url;
         try{tab.frame&&tab.frame.remove();}catch(error){}
