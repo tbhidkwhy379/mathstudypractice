@@ -4341,6 +4341,20 @@ showPage(p);});});
       renderBrowserTabs();
       _0x4f2b("Opening "+destination+" with Scramjet…","ready");
       frame.go(destination);
+      // Validate the actual iframe URL so a malformed/unprefixed navigation
+      // cannot escape Scramjet and hit GitHub Pages as if it were a file.
+      const proxyFrameUrl=new URL(frame.frame.src,location.href);
+      if(
+        proxyFrameUrl.origin!==location.origin ||
+        !proxyFrameUrl.pathname.startsWith(SCRAMJET_PREFIX)
+      ){
+        frame.frame.src="about:blank";
+        throw new Error(
+          "Scramjet generated an invalid proxy address ("+
+          proxyFrameUrl.pathname+"). Expected a same-origin URL beginning with "+
+          SCRAMJET_PREFIX+"."
+        );
+      }
     }catch(error){_0x4f2b(error.message||"Could not open the website with Scramjet.","error");}
     finally{if(_0x6a45)_0x6a45.disabled=false;}
   }
