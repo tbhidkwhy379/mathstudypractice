@@ -4249,7 +4249,7 @@ showPage(p);});});
     throw new Error("Could not load "+name+" transport from any deployed asset path. "+failures.join(" | "));
   }
 
-  async function _0x8a20(){
+  async function _0x8a20(autoRepairAttempted=false){
     if(_0x51a2)return _0x51a2;
     _0x51a2=(async()=>{
       const user=window.neuralChatAuth&&window.neuralChatAuth.currentUser;
@@ -4300,7 +4300,30 @@ showPage(p);});});
       if(typeof _0x8f21.createFrame!=="function")throw new Error("Scramjet initialised without its createFrame API.");
       _0x4f2b("Scramjet and its service worker are ready. Enter a site or choose TikTok or Google below.","ready");
       return true;
-    })().catch(error=>{_0x51a2=null;_0x4f2b(error.message||"Could not initialise Scramjet.","error");throw error;});
+    })().catch(async error=>{
+      _0x51a2=null;
+      const originalMessage=error&&error.message?error.message:String(error);
+      const versionMismatch=/VersionError|requested version.*less than.*existing|less than the existing version/i.test(originalMessage);
+
+      // One automatic retry for a stale or upgraded $scramjet IndexedDB database.
+      // A second failure is surfaced normally to avoid an infinite repair loop.
+      if(!autoRepairAttempted&&versionMismatch){
+        try{
+          _0x4f2b("Detected a Scramjet storage version mismatch. Automatically repairing it…");
+          _0x8f21=null;
+          _0xa14c=null;
+          await _0x6c1f(true);
+          console.info("[Neural Scramjet] Version mismatch repaired; retrying initialization once.");
+          return await _0x8a20(true);
+        }catch(repairError){
+          const repairMessage=repairError&&repairError.message?repairError.message:String(repairError);
+          error=new Error(originalMessage+" Automatic repair was attempted but did not finish: "+repairMessage);
+        }
+      }
+
+      _0x4f2b(error.message||"Could not initialise Scramjet.","error");
+      throw error;
+    });
     return _0x51a2;
   }
   function _0x1f67(raw){
@@ -4586,6 +4609,15 @@ showPage(p);});});
       if(event.data&&event.data.type==="reset"){
         try{browserTabs.forEach(tab=>tab.frame.remove());}catch(error){}
         _0x4f2b("Another Neural tab is clearing site data. Reload this tab.","error");
+      }
+    };
+
+    const dbRepairChannel=new BroadcastChannel("neural-scramjet-db-repair");
+    dbRepairChannel.onmessage=event=>{
+      if(event.data&&event.data.type==="reload-for-repair"){
+        try{browserTabs.forEach(tab=>tab.frame.remove());}catch(error){}
+        console.warn("[Neural Scramjet] Another Neural tab is repairing shared Scramjet storage. Reloading to release old database connections.");
+        location.reload();
       }
     };
   }
