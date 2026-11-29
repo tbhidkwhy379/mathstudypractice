@@ -4579,6 +4579,18 @@ showPage(p);});});
       return true;
     }catch(error){
       console.error("[Neural Recovery] Automatic proxy repair failed:",error);
+      // If reinitialization failed after the old iframes were detached, put
+      // them back so the browser UI remains usable for a manual retry.
+      try{
+        const mount=_0x3e91("sj-frame-mount");
+        if(mount){
+          browserTabs.forEach(tab=>{
+            if(tab.frame&&!tab.frame.parentElement)mount.appendChild(tab.frame);
+            if(tab.frame)tab.frame.style.display=tab===activeBrowserTab?"block":"none";
+          });
+          _0xa14c=activeBrowserTab&&activeBrowserTab.handle||null;
+        }
+      }catch(restoreError){console.warn("[Neural Recovery] Could not restore previous frames:",restoreError);}
       _0x4f2b("Automatic repair could not fix this page: "+(error&&error.message||String(error)),"error");
       return false;
     }finally{
