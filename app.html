@@ -4018,7 +4018,7 @@ showPage(p);});});
       try{
         if("BroadcastChannel" in window){
           const channel=new BroadcastChannel("neural-scramjet-db-repair");
-          channel.postMessage({type:"reload-for-repair",at:Date.now()});
+          channel.postMessage({type:"close-for-repair",at:Date.now()});
           channel.close();
         }
       }catch(error){console.warn("[Neural Scramjet] Could not notify other Neural tabs:",error);}
@@ -4614,10 +4614,16 @@ showPage(p);});});
 
     const dbRepairChannel=new BroadcastChannel("neural-scramjet-db-repair");
     dbRepairChannel.onmessage=event=>{
-      if(event.data&&event.data.type==="reload-for-repair"){
+      if(event.data&&event.data.type==="close-for-repair"){
         try{browserTabs.forEach(tab=>tab.frame.remove());}catch(error){}
-        console.warn("[Neural Scramjet] Another Neural tab is repairing shared Scramjet storage. Reloading to release old database connections.");
-        location.reload();
+        browserTabs.length=0;
+        activeBrowserTab=null;
+        _0xa14c=null;
+        const mount=_0x3e91("sj-frame-mount");
+        if(mount)mount.querySelectorAll("iframe").forEach(frame=>frame.remove());
+        renderBrowserTabs();
+        console.warn("[Neural Scramjet] Another Neural tab is repairing shared Scramjet storage. Proxied frames were closed to release connections.");
+        _0x4f2b("Another Neural tab is repairing Scramjet storage. Proxied pages were closed to release old connections.","ready");
       }
     };
   }
