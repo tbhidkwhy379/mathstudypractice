@@ -1,4 +1,4 @@
-/scram/*
+/runtime/*
   Access-Control-Allow-Origin: https://neural.qzz.io
 /baremux/*
   Access-Control-Allow-Origin: https://neural.qzz.io
