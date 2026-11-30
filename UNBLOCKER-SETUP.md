@@ -44,7 +44,7 @@ The Scramjet browser appears inside Neural UBG by default. Use its Fullscreen bu
 
 The browser's large runtime files are mirrored to the public jsDelivr CDN from the dedicated `neural-assets-cdn` branch. The site is pinned to the immutable assets commit:
 
-`9a214d5848f9d91a39aa692091bd9904a15e7bb4`
+`1b1867e5c6036a56734e68a32808dbf820ec0d8c`
 
 The following load from that CDN commit:
 
