@@ -36,7 +36,7 @@ h2{font-family:var(--display);font-size:clamp(2.8rem,6.3vw,5.6rem);font-weight:7
 footer{position:relative;z-index:10;padding:36px 9vw 44px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;color:#768198;font-size:9px;letter-spacing:.17em;text-transform:uppercase}
 .reveal{opacity:0;transform:translateY(34px);transition:opacity .85s cubic-bezier(.2,.8,.2,1),transform .85s cubic-bezier(.2,.8,.2,1)}.reveal.on{opacity:1;transform:none}
 .fallback-art{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,rgba(25,79,135,.24),transparent 36%),radial-gradient(circle at 70% 70%,rgba(0,223,245,.08),transparent 30%)}
-.backdrop{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,5,12,.86);backdrop-filter:blur(17px)}.backdrop.open{display:flex}.modal{width:min(100%,440px);padding:32px;border:1px solid rgba(142,177,220,.24);background:radial-gradient(ellipse at 100% 0,rgba(0,223,245,.1),transparent 48%),#0d1424;box-shadow:0 35px 110px rgba(0,0,0,.6)}.modal-head{display:flex;align-items:center;justify-content:space-between}.modal-kicker{color:var(--cyan);font-size:9px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.close{width:36px;height:36px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}.close:hover{border-color:var(--cyan);color:var(--cyan)}.modal h2{font-size:29px;margin:20px 0 7px}.modal-copy{font-size:12px;color:var(--muted);line-height:1.8;margin:0 0 24px}.label{display:block;margin-bottom:8px;color:#dce5f3;font-size:11px;font-weight:600}.pass{width:100%;height:49px;padding:0 14px;border:1px solid rgba(142,177,220,.28);background:#070d18;color:white}.pass::placeholder{color:#64718a}.error{min-height:24px;padding-top:6px;color:#ffaaa8;font-size:11px}.modal-actions{display:flex;gap:10px}.modal-actions button{flex:1;min-height:48px;border:1px solid rgba(0,223,245,.5);background:rgba(0,223,245,.12);color:#eafaff;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}.modal-actions button:hover{background:rgba(0,223,245,.22)}.modal-actions .cancel{border-color:var(--line);background:transparent;color:var(--muted)}.modal-actions button:disabled{opacity:.6;cursor:wait}
+.backdrop{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,5,12,.86);backdrop-filter:blur(17px)}.backdrop.open{display:flex}.modal{width:min(100%,440px);padding:32px;border:1px solid rgba(142,177,220,.24);background:radial-gradient(ellipse at 100% 0,rgba(0,223,245,.1),transparent 48%),#0d1424;box-shadow:0 35px 110px rgba(0,0,0,.6)}.modal-head{display:flex;align-items:center;justify-content:space-between}.modal-kicker{color:var(--cyan);font-size:9px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.close{width:36px;height:36px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}.close:hover{border-color:var(--cyan);color:var(--cyan)}.modal h2{font-size:29px;margin:20px 0 7px}.modal-copy{font-size:12px;color:var(--muted);line-height:1.8;margin:0 0 24px}.label{display:block;margin-bottom:8px;color:#dce5f3;font-size:11px;font-weight:600}.pass{width:100%;height:49px;padding:0 14px;border:1px solid rgba(142,177,220,.28);background:#070d18;color:white}.pass::placeholder{color:#64718a}.error{min-height:24px;padding-top:6px;color:#ffaaa8;font-size:11px}.modal-actions{display:flex;gap:10px}.modal-actions button{flex:1;min-height:48px;border:1px solid rgba(0,223,245,.5);background:rgba(0,223,245,.12);color:#eafaff;font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}.modal-actions button:hover{background:rgba(0,223,245,.22)}.modal-actions .cancel{border-color:var(--line);background:transparent;color:var(--muted)}.modal-actions button:disabled{opacity:.6;cursor:wait}.turnstile-slot{display:flex;justify-content:center;align-items:center;min-height:66px;margin:10px 0 14px;overflow:visible}.turnstile-slot iframe{max-width:100%}
 @media(max-width:700px){nav{padding:18px 20px}.nav-right{gap:0}.nav-right a{display:none}.section{padding:13vh 7vw}.hero{min-height:95svh}.hero-title{font-size:clamp(4rem,19vw,7rem)}.cards{grid-template-columns:1fr 1fr;gap:9px}.card{min-height:155px;padding:18px 15px}.section h2{font-size:clamp(2.8rem,11vw,4.6rem)}footer{padding-inline:7vw}.atmosphere-video{opacity:.11}}
 @media(max-width:420px){.cards{grid-template-columns:1fr}.card{min-height:0}.lede{font-size:14px}.scroll-hint{margin-top:46px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}.scroll-hint .bar{animation:none}}
@@ -122,7 +122,7 @@ footer{position:relative;z-index:10;padding:36px 9vw 44px;border-top:1px solid v
 <div class="backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-describedby="authDesc" aria-hidden="true">
 <div class="modal"><div class="modal-head"><span class="modal-kicker">Restricted area</span><button class="close" type="button" id="closeModal" aria-label="Close access dialog">×</button></div>
 <h2 id="authTitle">Enter access code</h2><p class="modal-copy" id="authDesc">Verify your access to continue to the main site.</p>
-<form id="authForm" novalidate><label class="label" for="passcode">Access code</label><input class="pass" id="passcode" name="passcode" type="password" autocomplete="current-password" required aria-describedby="authError" placeholder="Enter your access code"><div class="error" id="authError" role="alert" aria-live="polite"></div><div class="modal-actions"><button id="submitCode" type="submit">Continue →</button><button class="cancel" id="cancelModal" type="button">Cancel</button></div></form>
+<form id="authForm" novalidate><label class="label" for="passcode">Access code</label><input class="pass" id="passcode" name="passcode" type="password" autocomplete="current-password" required aria-describedby="authError" placeholder="Enter your access code"><div class="turnstile-slot" id="website-turnstile-widget" aria-label="Human verification"></div><div class="error" id="authError" role="alert" aria-live="polite"></div><div class="modal-actions"><button id="submitCode" type="submit">Continue →</button><button class="cancel" id="cancelModal" type="button">Cancel</button></div></form>
 </div></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -200,13 +200,13 @@ async function getWebsiteTurnstileToken(){
  }
  if(!window.turnstile)throw new Error("Cloudflare Turnstile is unavailable.");
  if(turnstileWidgetId===null){
-  const mount=document.createElement("div");
-  mount.id="website-turnstile-widget";
-  mount.style.cssText="position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden";
-  document.body.appendChild(mount);
+  const mount=document.getElementById("website-turnstile-widget");
+  if(!mount)throw new Error("The visible verification area is missing.");
   turnstileWidgetId=window.turnstile.render(mount,{
    sitekey:TURNSTILE_SITE_KEY,
-   size:"invisible",
+   size:"normal",
+   theme:"dark",
+   appearance:"always",
    action:"website_access",
    callback:token=>{if(typeof window.__websiteTurnstileCallback==="function")window.__websiteTurnstileCallback(token);},
    "error-callback":()=>{if(typeof window.__websiteTurnstileCallback==="function")window.__websiteTurnstileCallback("");},
@@ -220,9 +220,7 @@ async function getWebsiteTurnstileToken(){
    if(token)finish(resolve,token);
    else finish(reject,new Error("Cloudflare verification failed. Please try again."));
   };
-  try{window.turnstile.reset(turnstileWidgetId);window.turnstile.execute(turnstileWidgetId);}
-  catch(error){finish(reject,error);}
-  setTimeout(()=>finish(reject,new Error("Cloudflare verification timed out. Please try again.")),20000);
+  setTimeout(()=>finish(reject,new Error("Cloudflare verification timed out. Please try again.")),60000);
  });
 }
 function openModal(){previousFocus=document.activeElement;modal.classList.add("open");modal.setAttribute("aria-hidden","false");errorBox.textContent="";passInput.value="";window.setTimeout(()=>passInput.focus(),0);}
@@ -246,7 +244,7 @@ form.addEventListener("submit",async event=>{
   if(response.ok&&result.success===true){sessionStorage.setItem("neuralSiteAccessGranted","1");location.assign(DESTINATION_URL);return;}
   errorBox.textContent=result.error||"Access verification failed. Please try again.";passInput.select();
  }catch(error){errorBox.textContent=error.message||"Unable to verify right now. Check your connection and try again.";}
- finally{submitButton.disabled=false;submitButton.textContent="Continue →";}
+ finally{if(turnstileWidgetId!==null&&window.turnstile){try{window.turnstile.reset(turnstileWidgetId);}catch(error){}}submitButton.disabled=false;submitButton.textContent="Continue →";}
 });
 
 </script>
