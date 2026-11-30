@@ -42,7 +42,7 @@ jobs:
           cp -aL public/baremux/. _site/baremux/
           cp -aL public/libcurl/. _site/libcurl/
           cp -aL public/epoxy/. _site/epoxy/
-          cp browser-sw.js _site/browser-sw.js
+          cp browser.js _site/browser.js
           cp _redirects _site/_redirects
           # GitHub Pages uses this app shell as its deep-route fallback.
           cp app.html _site/404.html
@@ -50,7 +50,7 @@ jobs:
           test -f _site/proxy.html
           test -f _site/app.html
           test -f _site/404.html
-          test -f _site/browser-sw.js
+          test -f _site/browser.js
           test -s _site/backend/neural-config.js
           test -f _site/public/unblocker-assets.json
           test -f _site/public/runtime/core.js
