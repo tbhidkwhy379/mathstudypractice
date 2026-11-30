@@ -1,7 +1,9 @@
 // The service worker can be installed either at the custom-domain root or
 // below the repository path on github.io project Pages.
 const APP_BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, "");
-importScripts(APP_BASE_PATH + "/scram/scramjet.all.js");
+// The service-worker entrypoint stays on Neural's origin; its version-pinned
+// Scramjet runtime is loaded from the public CDN mirror.
+importScripts("https://cdn.jsdelivr.net/gh/tbhidkwhy379/mathstudypractice@neural-assets-cdn/scram/scramjet.all.js");
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
 const scramjet = new ScramjetServiceWorker();
