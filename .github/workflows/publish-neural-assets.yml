@@ -58,9 +58,9 @@ jobs:
           # Keep this branch as a clean static asset package. It contains no
           # Neural application pages, account backend, AI backend or secrets.
           git -C assets-cdn rm -r --ignore-unmatch . || true
-          mkdir -p assets-cdn/scram assets-cdn/baremux assets-cdn/epoxy assets-cdn/libcurl
+          mkdir -p assets-cdn/runtime assets-cdn/baremux assets-cdn/epoxy assets-cdn/libcurl
 
-          cp -a public/scram/. assets-cdn/scram/
+          cp -a public/runtime/. assets-cdn/runtime/
           cp -a public/baremux/. assets-cdn/baremux/
           cp -a public/epoxy/. assets-cdn/epoxy/
           cp -a public/libcurl/. assets-cdn/libcurl/
@@ -72,6 +72,7 @@ jobs:
           for pkg in @mercuryworkshop/scramjet @mercuryworkshop/bare-mux @mercuryworkshop/libcurl-transport @mercuryworkshop/epoxy-transport; do
             package_name="${pkg##*/}"
             while IFS= read -r -d '' license_file; do
+              if [[ "$package_name" == "scramjet" ]]; then package_name="core-runtime"; fi
               cp "$license_file" "assets-cdn/licenses/${package_name}-$(basename "$license_file")"
             done < <(find "node_modules/$pkg" -maxdepth 1 -type f -iname 'license*' -print0)
           done
@@ -79,7 +80,7 @@ jobs:
           # Restrict CORS-enabled browser asset requests to Neural's website origin.
           # Pages' default wildcard CORS header is replaced for these runtime paths.
           cat > assets-cdn/_headers <<'EOF'
-          /scram/*
+          /runtime/*
             Access-Control-Allow-Origin: https://neural.qzz.io
           /baremux/*
             Access-Control-Allow-Origin: https://neural.qzz.io
