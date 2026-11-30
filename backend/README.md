@@ -14,10 +14,14 @@ backend/
 │   │   ├── worker.js
 │   │   ├── wrangler.toml
 │   │   └── .dev.vars.example
-│   └── gatekeeper-worker/
+│   ├── gatekeeper-worker/
+│   │   ├── worker.js
+│   │   ├── wrangler.toml
+│   │   └── .dev.vars.example
+│   └── wisp-proxy/
 │       ├── worker.js
 │       ├── wrangler.toml
-│       └── .dev.vars.example
+│       └── README.md
 ├── firebase/
 │   └── database.rules.json
 └── render-wisp/
@@ -27,12 +31,13 @@ backend/
     └── README.md
 ```
 
-There are **two separate Cloudflare Workers** because the existing frontend uses two endpoints. Connect the same GitHub repository to each Worker as its own Cloudflare project. Set the AI Worker root directory to `backend/cloudflare/ai-worker` and the Gatekeeper Worker root directory to `backend/cloudflare/gatekeeper-worker`. Each folder has its own Wrangler file and Worker name.
+There are **three separate Cloudflare Workers**, each with its own source folder and Wrangler configuration. They can all use the same GitHub repository, but each Cloudflare Git integration must use its own root directory.
 
-- **AI Worker**: receives chat messages and calls Groq.
-- **Gatekeeper Worker**: checks website and Developer Mode passcodes, verifies Turnstile, creates Hyperbeam sessions, and handles the protected Firebase dashboard and weekly guest cleanup.
+- **AI Worker** (`backend/cloudflare/ai-worker`): receives chat messages and calls Groq.
+- **Gatekeeper Worker** (`backend/cloudflare/gatekeeper-worker`): checks website and Developer Mode passcodes, verifies Turnstile, creates Hyperbeam sessions, and handles protected Firebase operations.
+- **Wisp proxy Worker** (`backend/cloudflare/wisp-proxy`): forwards browser HTTP and WebSocket requests for `wisp.neural.qzz.io` to the existing Render Wisp origin.
 
-The two Workers can be deployed independently. The Scramjet Wisp WebSocket backend is included as a separate Node/Render service under `render-wisp/`.
+The Node Wisp origin remains a separate service under `render-wisp/`. The browser connects to the Cloudflare Worker hostname, not directly to Render.
 
 ---
 
@@ -91,7 +96,7 @@ Change the origin, API URL, model, or token limits there. Put the actual API key
 
 ---
 
-## 3. Connect the AI Worker to GitHub (Worker 1 of 2)
+## 3. Connect the AI Worker to GitHub (Worker 1 of 3)
 
 These are **two separate Cloudflare Workers**, not one Worker with two routes. Both can connect to the same GitHub repository, but each Worker must use its own root directory and its own `wrangler.toml`.
 
@@ -127,7 +132,7 @@ The Gatekeeper checks the hostname and the action names `website_access` and `de
 
 ---
 
-## 5. Connect the Gatekeeper Worker to GitHub (Worker 2 of 2)
+## 5. Connect the Gatekeeper Worker to GitHub (Worker 2 of 3)
 
 Create a **second, separate Worker**. Do not reuse the AI Worker's Cloudflare project.
 
@@ -177,20 +182,37 @@ The Gatekeeper's other editable server options are in its top `CONFIG` block. Ch
 
 ---
 
-## 6. Deploy the Scramjet Wisp backend on Render
+## 6. Connect the Wisp proxy Worker to GitHub (Worker 3 of 3)
 
-This is a separate Node service, not a Cloudflare Worker. Its source is copied into `backend/render-wisp/` so the backend files are collected in one place.
+The browser's public Wisp address is `wss://wisp.neural.qzz.io/wisp/`. This Worker forwards that traffic to the existing Render Wisp origin. It does not replace the origin service.
 
-1. Open [Render Dashboard](https://dashboard.render.com/) and create a **New Web Service** from your GitHub repository.
-2. Set the **Root Directory** to `backend/render-wisp`.
-3. Choose the Docker runtime so Render uses the included `Dockerfile`. The service reads Render's `PORT` value automatically.
-4. Deploy it. The root URL intentionally returns a 404 message; that is normal.
-5. Check the health endpoint at `https://YOUR-RENDER-HOST/health`. It should return JSON with `"status":"ok"`.
-6. Set `wispUrl` in `backend/neural-config.js` to `wss://YOUR-RENDER-HOST/wisp/`.
+1. In Cloudflare, open **Workers & Pages → Create application → Connect to Git** (or connect the existing `wisp-proxy` Worker to Git).
+2. Select this GitHub repository and the `main` branch.
+3. Set the **Worker name** to `wisp-proxy`.
+4. Set **Root directory** to `backend/cloudflare/wisp-proxy`.
+5. Leave the build command empty and use `npx wrangler deploy` as the deploy command.
+6. The `wrangler.toml` file declares the route `wisp.neural.qzz.io/*` for zone `neural.qzz.io`. Keep that route pointed to `wisp-proxy`.
+7. In Cloudflare DNS, `wisp.neural.qzz.io` must have a proxied (orange-cloud) DNS record. The current setup uses an `A` record to `192.0.2.1` with proxying enabled.
+8. In **Network → WebSockets**, confirm WebSockets are enabled for the zone.
 
-No API key is required for the Wisp service in this configuration. Keep its health check path as `/health` and its WebSocket path as `/wisp/`.
+The Worker source is `worker.js`. It preserves the incoming path, query string, method, body, and headers while changing the destination hostname to the Render Wisp origin. The Worker has no secrets or environment variables.
 
-## 7. Change all public frontend settings in one place
+The GitHub folder is the maintainable source for future deployments. Adding or editing the files in GitHub does not automatically connect the existing Worker to the repository; Cloudflare Git integration must be configured for this Worker.
+
+---
+
+## 7. Keep the Render Wisp origin deployed
+
+The Node service remains the upstream Wisp origin. Its source is in `backend/render-wisp/`; this is not a Cloudflare Worker.
+
+1. Keep the existing Render service deployed with root directory `backend/render-wisp`.
+2. Keep its Docker runtime and existing start/health-check configuration.
+3. Check the origin health endpoint at `https://YOUR-RENDER-HOST/health`. It should return JSON with `"status":"ok"`.
+4. The Worker forwards requests to the origin hostname configured in `backend/cloudflare/wisp-proxy/worker.js`.
+
+Do **not** set `wispUrl` in the frontend to the Render hostname. Clients should use `wss://wisp.neural.qzz.io/wisp/`; Render remains the upstream service. No Render settings or custom domains need to change for this arrangement.
+
+## 8. Change all public frontend settings in one place
 
 For a new deployment, most frontend-specific changes belong in **`backend/neural-config.js`**:
 
@@ -198,7 +220,7 @@ For a new deployment, most frontend-specific changes belong in **`backend/neural
 |---|---|
 | `aiApiUrl` | AI Worker URL |
 | `gatekeeperUrl` | Passcode, Turnstile, Developer Mode and Hyperbeam Worker URL |
-| `wispUrl` | Scramjet Wisp WebSocket URL on Render |
+| `wispUrl` | Cloudflare Wisp proxy URL; currently `wss://wisp.neural.qzz.io/wisp/` |
 | `scramjetPrefix` | Scramjet route prefix on the frontend |
 | `turnstileSiteKey` | Public Turnstile site key |
 | `firebase` | Firebase Web app configuration, including `apiKey`, `authDomain`, `databaseURL`, and `projectId` |
@@ -217,7 +239,7 @@ The secret API keys are deliberately **not** in this file. They belong in Cloudf
 
 ---
 
-## 8. Optional local development
+## 9. Optional local development
 
 The `.dev.vars.example` files show the names expected by each Worker. Copy the relevant file to `.dev.vars` for local Wrangler development and fill in the values. The actual `.dev.vars` files are ignored by Git.
 
@@ -228,7 +250,7 @@ npx wrangler dev
 npx wrangler deploy
 ```
 
-The matching `wrangler.toml` files document the entry point, Gatekeeper rate-limit binding, and scheduled cleanup trigger. For production, configure the secrets and bindings in Cloudflare or with Wrangler.
+The `wisp-proxy` Worker only needs `npx wrangler deploy`; it has no secret values or bindings. The other `wrangler.toml` files document the AI/Gatekeeper bindings and scheduled cleanup trigger. For production, configure secrets and bindings in Cloudflare or with Wrangler.
 
 ---
 
@@ -237,8 +259,9 @@ The matching `wrangler.toml` files document the entry point, Gatekeeper rate-lim
 - This repository contains the public Groq-only AI Worker. Private provider integrations should be kept in a separate local/private copy and must not be committed here.
 - Do not put Groq keys, Hyperbeam keys, Turnstile secret keys, Firebase service-account private keys, passphrases, or `DEV_TOKEN_SECRET` in frontend files, public config, or GitHub.
 - Firebase's web app config is public by design. Database rules and Firebase Authentication are what protect user data.
-- The current frontend still points to the existing Worker URLs until you change `backend/neural-config.js`. Deploying files to GitHub does not deploy Cloudflare Workers or publish Firebase rules automatically.
+- GitHub Pages publishes only `backend/neural-config.js` from the backend directory. Worker source remains in GitHub for Cloudflare deployment and is not copied into the public static site.
 - A Cloudflare rate-limit binding is an approximate per-location limit, not an exact global lock. Keep Turnstile and server-side checks enabled as well.
+- The Wisp proxy is a transport relay, not an authentication layer. The Render origin remains reachable directly unless origin-side controls are configured separately.
 
 ## Useful official setup pages
 
@@ -248,3 +271,5 @@ The matching `wrangler.toml` files document the entry point, Gatekeeper rate-lim
 - [Cloudflare Workers secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 - [Cloudflare Worker rate limiting bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 - [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
+- [Cloudflare Worker routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)
+- [Cloudflare WebSockets](https://developers.cloudflare.com/network/websockets/)
