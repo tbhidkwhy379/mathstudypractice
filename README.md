@@ -1,97 +1,41 @@
-# stratus-api
+# Neural
 
-Cloud gaming backend for [RaccoonGame](https://www.raccoongame.com). Handles account creation, the session pool, WebRTC signalling proxy, and queue management. Used in production by [cherri](https://cherrion.top/), opium, bull33, ghostOS, and more.
+Neural is a browser-based learning and AI workspace hosted at **https://neural.qzz.io**.
 
-## what's in here
+This repository contains the website, browser client, public frontend configuration, Cloudflare Worker backends, Firebase rules, and the source for the Wisp WebSocket origin.
 
-- **`api/core.cjs`** — transport-agnostic core module. Exports all session logic; your HTTP/WebSocket layer calls into it.
-- **`api/public/`** — static assets served by the cloud gaming embed.
-- **`api/api.js`** — older standalone server (kept for reference; `core.cjs` supersedes it).
-- **`core.test.ts`** — pool retry behaviour test (`bun test`).
+## Architecture
 
-## how it works
-
-`core.cjs` maintains an account pool (`POOL_TARGET = 25`). At startup and whenever an account is consumed, it:
-
-1. Calls **malq** (`http://127.0.0.1:4400`) to get a disposable email address.
-2. Sends a registration email via RaccoonGame's `/users/sendEmail`.
-3. Polls the malq inbox for the 6-digit verification code.
-4. Registers and logs in, storing the `as_user_token` cookie.
-
-When a user starts a game the pool hands over a ready token immediately. If the pool is empty the same flow runs on-demand.
-
-## dependencies
-
-- **malq** running on `127.0.0.1:4400` — self-hosted disposable mail service (see below).
-- **`ws`** — WebSocket client for the RaccoonGame signalling relay.
-
-```
-bun add ws
-```
-
-## setting up malq
-
-malq is a self-hosted disposable mail service that stratus uses to receive RaccoonGame's verification emails. It ships with ~40 provider backends and picks one at random per account creation.
-
-**Get the source**
-
-```sh
-git clone https://github.com/VillainsRule/malq
-cd malq
-```
-
-**Install and run**
-
-```sh
-bun install
-bun src/main.ts        # binds to 127.0.0.1:4400
-```
-
-Or with pm2 (recommended for production):
-
-```sh
-pm2 start bun --name malq -- src/main.ts
-pm2 save
-```
-
-> **Do not use pm2's ecosystem `env` block to set `MALQ_ONLY_PROVIDER`** unless you deliberately want to pin to one provider — it silently overrides the full provider pool.
-
-**Custom domain (optional but reliable)**
-
-If you control a domain, you can add it as a provider and it will never be blocked. Add a `src/providers/impl/yourdomain.com.ts` using `src/providers/impl/cherrion.top.ts` as a template, set up Cloudflare Email Workers to relay inbound mail to malq's `/api/v1/inbound` endpoint, and add your domain to `src/working-providers.ts`.
-
-## integrating into your server
-
-```js
-const stratus = require('./api/core.cjs');
-
-// create a session (pulls from pool or creates on-demand)
-const { sn, token } = await stratus.createAccount();
-
-// start a game
-const result = await stratus.doInitGame({ sn, token, game_key: 'xxx' });
-
-// connect signalling (pass the active WebSocket from your HTTP upgrade handler)
-session.clientWs = ws;
-stratus.connectRaccoonSignaling(session);
-```
-
-See `api/core.cjs` exports at the bottom of the file for the full surface.
-
-## limits (constants in core.cjs)
-
-| constant | default | meaning |
+| Component | Source in this repository | Purpose |
 |---|---|---|
-| `POOL_TARGET` | 25 | accounts to pre-create |
-| `MAX_SESSION_SECONDS` | 1200 | max game length |
-| `MAX_CONCURRENT_SESSIONS` | 25 | hard cap |
-| `ACCOUNT_CREATE_TIMEOUT_MS` | 90000 | per-account budget |
-| `VERIFY_TIMEOUT_MS` | 60000 | email verification window |
+| Website | Root HTML/CSS/JS files | Static frontend, deployed with GitHub Pages |
+| Public browser config | `backend/neural-config.js` | Browser-safe service URLs and Firebase web-app settings |
+| AI Worker | `backend/cloudflare/ai-worker/` | Handles secured AI chat requests |
+| Gatekeeper Worker | `backend/cloudflare/gatekeeper-worker/` | Passcodes, Turnstile, Developer Mode, and protected account operations |
+| Wisp proxy Worker | `backend/cloudflare/wisp-proxy/` | Proxies HTTP and WebSocket requests from `wisp.neural.qzz.io` to the Wisp origin |
+| Wisp origin | `backend/render-wisp/` | Node service that runs the Wisp protocol endpoint |
+| User data | `backend/firebase/` | Firebase Realtime Database security rules |
+| Browser runtime CDN | `neural-assets-cdn` branch | Generated, pinned static Scramjet/BareMux/transport assets |
 
-## credits
+The browser connects to **`wss://wisp.neural.qzz.io/wisp/`**. Cloudflare's `wisp-proxy` Worker forwards the request to the existing Render-hosted Wisp origin. Render remains the origin service; the browser should not use its Render hostname directly.
 
-- x8rr
-- technonyte
-- clawd cod (the sexiest cli in the history of earth and agentic generative ai)
-- chatgpt (i mean it's alright)
-- gemini (go fuck yourself)
+## Documentation
+
+- [Backend setup and Cloudflare Worker deployment](backend/README.md)
+- [Web Unblocker setup and runtime architecture](UNBLOCKER-SETUP.md)
+- [Scramjet implementation context](SCRAMJET-AI-CONTEXT.md)
+- [Third-party notices and package licences](THIRD-PARTY-UNBLOCKER-NOTICES.md)
+- [55GMS-derived UI notices](THIRD-PARTY-55GMS.md)
+
+## Deployment
+
+- GitHub Actions builds and deploys the static website to GitHub Pages.
+- The Pages build publishes only `backend/neural-config.js` from the backend folder. Cloudflare Worker source and the Render origin source stay in the repository but are not copied into the public static site.
+- Cloudflare Workers are deployed separately from their individual backend folders.
+- The static browser assets are published from the `neural-assets-cdn` branch to Cloudflare Pages.
+
+## Security
+
+Do not commit API keys, Worker secrets, Firebase service-account private keys, passphrases, or token-signing secrets. Put private values in Cloudflare Worker Secrets. The frontend configuration contains public values only.
+
+See the backend guide for the required bindings, secrets, DNS records, and deployment settings.

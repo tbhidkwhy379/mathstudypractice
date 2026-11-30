@@ -1,0 +1,10 @@
+name = "wisp-proxy"
+main = "worker.js"
+compatibility_date = "2026-11-30"
+workers_dev = false
+keep_vars = true
+
+# Keep the edge hostname routed to this Worker.
+routes = [
+  { pattern = "wisp.neural.qzz.io/*", zone_name = "neural.qzz.io" }
+]

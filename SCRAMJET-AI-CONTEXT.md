@@ -1,6 +1,6 @@
 # Scramjet implementation context for AI assistants
 
-Last updated: 2026-11-28
+Last updated: 2026-12-01
 
 This file explains the Scramjet-only local identifier scrambling in `app.html`. Read this before editing the Web Unblocker. The scrambled names are ordinary JavaScript identifiers; they are not encryption and do not protect source code or site content from scraping.
 
@@ -50,7 +50,7 @@ This file explains the Scramjet-only local identifier scrambling in `app.html`. 
 - `DEFAULT_URL`: default website opened by the browser.
 - Scramjet IndexedDB database: `$scramjet`.
 - Required stores: `config`, `cookies`, `redirectTrackers`, `referrerPolicies`, `publicSuffixList`.
-- Service worker: `/scramjet-sw.js`, root scope.
+- Service worker: `/browser.js`, root scope.
 - Frame mount: `#sj-frame-mount`.
 - Frame controls: `#sj-back`, `#sj-forward`, `#sj-reload`, `#sj-mute`, `#sj-fullscreen`.
 
@@ -60,7 +60,7 @@ The Mute control sets `.muted` on audio/video elements it can access in the prox
 
 ## Turnstile behavior
 
-The Developer Mode gate uses Cloudflare Turnstile invisible mode. The client obtains a Turnstile token and sends it with the developer-auth request to the Gatekeeper Worker. The Gatekeeper must independently validate the token server-side with Cloudflare Siteverify before issuing a developer session token. A successful client-side callback alone is not proof of verification.
+The website access, Developer Mode, and AI-chat security gates use visible Cloudflare Turnstile widgets. Developer Mode and AI chat show the challenge in an on-page verification dialog. Each token is sent to the relevant Worker and validated server-side with Cloudflare Siteverify. The client obtains a Turnstile token and sends it with the developer-auth request to the Gatekeeper Worker. The Gatekeeper must independently validate the token server-side with Cloudflare Siteverify before issuing a developer session token. A successful client-side callback alone is not proof of verification.
 
 The loader now checks for an already-loaded API and polls briefly while waiting, avoiding the old missed-load-event race. It also rejects expired, timed-out, and failed challenges. Live success still depends on the Cloudflare widget hostname/site-key configuration and the Gatekeeper's Siteverify secret/configuration; those cannot be verified from this public frontend repository.
 
@@ -71,4 +71,4 @@ Do not use variable scrambling as an anti-scraping or access-control mechanism. 
 
 ## Automatic stale service-worker recovery
 
-The Scramjet startup helper (`_0x1e5a`) now detects and unregisters legacy UV workers and stale same-origin root-scope workers, registers/updates `/scramjet-sw.js`, requests immediate activation, waits for `controllerchange`, and performs one guarded automatic reload if the current tab is still controlled by the old worker. The reload guard uses session storage key `neural-scramjet-worker-reload` to prevent a reload loop. The worker listens for `$neuralScramjetSkipWaiting` and calls `skipWaiting()`; its activate handler already calls `clients.claim()`. Unrelated non-root scoped workers are left alone. This is intended to remove the need to manually close every Neural UBG tab for ordinary stale-worker upgrades.
+The Scramjet startup helper (`_0x1e5a`) now detects and unregisters legacy UV workers and stale same-origin root-scope workers, registers/updates `/browser.js`, requests immediate activation, waits for `controllerchange`, and performs one guarded automatic reload if the current tab is still controlled by the old worker. The reload guard uses session storage key `neural-scramjet-worker-reload` to prevent a reload loop. The worker listens for `$neuralScramjetSkipWaiting` and calls `skipWaiting()`; its activate handler already calls `clients.claim()`. Unrelated non-root scoped workers are left alone. This is intended to remove the need to manually close every Neural UBG tab for ordinary stale-worker upgrades.

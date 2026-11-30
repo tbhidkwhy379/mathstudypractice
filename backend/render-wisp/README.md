@@ -1,4 +1,4 @@
-# Scramjet Wisp backend only
+# Neural Wisp origin (Render)
 
 This service exposes the Wisp WebSocket endpoint at `/wisp/` and does not serve the Scramjet demo frontend.
 
@@ -21,16 +21,16 @@ The endpoint accepts GET and HEAD requests and returns HTTP `200` with a small J
 
 ## Wisp connection
 
-After deployment, configure your frontend transport to use your Render URL, for example:
+This Render service is the upstream Wisp origin. The Neural browser connects through the Cloudflare Worker at:
 
-`wss://YOUR-RENDER-SERVICE.onrender.com/wisp/`
+`wss://wisp.neural.qzz.io/wisp/`
 
-Do not use the GitHub Pages host as the Wisp endpoint. GitHub Pages cannot host the Wisp server.
+The `wisp-proxy` Worker in `backend/cloudflare/wisp-proxy/` forwards the request to this Render service. Keep the Render hostname as the Worker origin; do not put the Render hostname into the browser's `wispUrl` setting. GitHub Pages is static and cannot host the Wisp WebSocket server.
 
 The backend prefers IPv4 DNS results for outbound Wisp TCP streams. This avoids selecting an IPv6 destination first on hosting environments where outbound IPv6 may not be available. Wisp network warnings are enabled in the Render logs.
 
 ## Important about MessagePort errors
 
-This backend-only setup cannot guarantee a client-side `MessagePort` error is fixed by itself. That error can also result from a frontend/service-worker version mismatch, an incorrect Wisp URL, or the browser/network blocking the WebSocket. Confirm that the deployed endpoint is reachable and that the frontend's Scramjet/BareMux versions match the installed package versions.
+This backend-only setup cannot guarantee a client-side `MessagePort` error is fixed by itself. That error can also result from a frontend/service-worker version mismatch, an incorrect Wisp URL, or the browser/network blocking the WebSocket. Confirm that the Cloudflare hostname and Worker route are reachable, that the Render origin health endpoint is healthy, and that the frontend's Scramjet/BareMux versions match the installed package versions.
 
 This backend-only setup does not disguise traffic or bypass network restrictions.
