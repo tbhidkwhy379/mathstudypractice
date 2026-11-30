@@ -41,6 +41,27 @@ copyPackage(baremuxPath, baremuxTarget, "BareMux");
 copyPackage(libcurlPath, libcurlTarget, "Libcurl transport");
 copyPackage(epoxyPath, epoxyTarget, "Epoxy transport");
 
+// Publish neutral public filenames for the browser runtime. Keep the original
+// package files in public/scram for build provenance, but serve the aliases
+// requested by the app and service worker from public/runtime.
+const runtimeTarget = path.join(publicDir, "runtime");
+rmSync(runtimeTarget, { recursive: true, force: true });
+mkdirSync(runtimeTarget, { recursive: true });
+const runtimeAliases = [
+  ["scramjet.all.js", "core.js"],
+  ["scramjet.all.js.map", "core.js.map"],
+  ["scramjet.bundle.js", "bundle.js"],
+  ["scramjet.bundle.js.map", "bundle.js.map"],
+  ["scramjet.sync.js", "sync.js"],
+  ["scramjet.sync.js.map", "sync.js.map"],
+  ["scramjet.wasm.wasm", "core.wasm"]
+];
+for (const [sourceName, publicName] of runtimeAliases) {
+  const source = path.join(scramjetTarget, sourceName);
+  if (existsSync(source)) cpSync(source, path.join(runtimeTarget, publicName));
+}
+requireFiles(runtimeTarget, ["core.js", "core.wasm", "sync.js"], "Neutral runtime aliases");
+
 requireFiles(scramjetTarget, ["scramjet.all.js", "scramjet.wasm.wasm", "scramjet.sync.js"], "Scramjet");
 requireFiles(baremuxTarget, ["index.js", "worker.js"], "BareMux");
 requireFiles(libcurlTarget, ["index.mjs"], "Libcurl transport");
@@ -59,7 +80,7 @@ const manifest = {
     "@mercuryworkshop/libcurl-transport": "1.5.2",
     "@mercuryworkshop/epoxy-transport": "2.1.29"
   },
-  paths: ["/public/scram/", "/public/baremux/", "/public/libcurl/", "/public/epoxy/"]
+  paths: ["/public/runtime/", "/public/baremux/", "/public/libcurl/", "/public/epoxy/"]
 };
 
 mkdirSync(publicDir, { recursive: true });
