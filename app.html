@@ -1493,6 +1493,67 @@ button { line-height: 1.25; }
 
 </style>
   <script src="backend/neural-config.js"></script>
+<style id="neural-55gms-browser-ui">
+/* 55GMS-inspired browser chrome; Neural retains its existing v1 Scramjet/Wisp engine. */
+#view-unblocker{min-height:0!important;display:flex;flex-direction:column;gap:0!important;padding:0!important;overflow:hidden}
+#view-unblocker>.uv-heading{flex:0 0 auto;padding:12px 18px 9px;gap:12px}
+#view-unblocker>.uv-footnote{flex:0 0 auto;padding:7px 14px 10px}
+#view-unblocker .sj-browser-stage{--sj-bg:#0a0a0a;--sj-chrome:#111;--sj-surface:#1a1a1a;--sj-hover:#202020;--sj-border:#292929;--sj-text:#ededed;--sj-muted:#a1a1a1;--sj-dim:#707070;position:relative;display:grid;grid-template-rows:42px minmax(0,1fr) auto;width:100%;max-width:none;min-height:0;height:auto;flex:1;margin:0;border:1px solid var(--sj-border);border-radius:9px;overflow:hidden;background:var(--sj-bg);box-shadow:0 8px 28px rgba(0,0,0,.22);color:var(--sj-text);font-family:Geist,Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+#view-unblocker .sj-tabbar{height:42px;min-width:0;display:flex;align-items:center;gap:5px;padding:0 9px;background:var(--sj-chrome);border-bottom:1px solid var(--sj-border)}
+#view-unblocker .sj-tab-scroll{display:flex;align-items:center;gap:3px;flex:0 1 auto;min-width:0;height:100%;overflow-x:auto;scrollbar-width:none}
+#view-unblocker .sj-tab-scroll::-webkit-scrollbar{display:none}
+#view-unblocker .sj-tabbar .sj-tab{height:33px;min-width:145px;max-width:245px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid transparent;border-radius:7px 7px 0 0;background:transparent;color:var(--sj-muted);font-size:12px}
+#view-unblocker .sj-tabbar .sj-tab.active{background:var(--sj-surface);border-color:var(--sj-border);border-bottom-color:var(--sj-surface);color:var(--sj-text)}
+#view-unblocker .sj-tabbar .sj-tab>i{color:#9aaeff}
+#view-unblocker .sj-tabbar .sj-tab span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-unblocker .sj-tabbar .sj-tab button{width:22px;height:22px;border:0;border-radius:5px;background:transparent;color:var(--sj-dim);font-size:18px;line-height:1;cursor:pointer}
+#view-unblocker .sj-tabbar .sj-tab button:hover{background:#303030;color:#fff}
+#view-unblocker .sj-tab-add{width:29px;height:29px;flex:0 0 29px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--sj-muted);cursor:pointer}
+#view-unblocker .sj-tab-add:hover{background:var(--sj-hover);color:#fff}
+#view-unblocker .sj-tab-brand{margin-left:auto;padding:0 6px;color:#777;font-size:10px;font-weight:700;letter-spacing:.14em}
+#view-unblocker .sj-browser-main{position:relative;display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#0a0a0a}
+#view-unblocker .sj-browser-status{z-index:3;display:flex;align-items:center;gap:8px;min-height:25px;padding:4px 11px;background:#101010;border-bottom:1px solid #222;color:#858585;font-size:10px}
+#view-unblocker .sj-frame-shell{position:relative;display:flex;flex:1;min-height:0;width:100%;height:auto;margin:0;border:0;border-radius:0;overflow:hidden;background:#fff}
+#view-unblocker #sj-frame-mount{position:absolute;inset:0;width:100%;height:100%;background:#fff}
+#view-unblocker #sj-frame-mount iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+#view-unblocker .sj-start-page{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 34%,rgba(65,93,160,.14),transparent 52%),#0b0b0b;color:#ededed}
+#view-unblocker .sj-start-page[hidden]{display:none}
+#view-unblocker .sj-start-content{width:min(540px,100%);text-align:center}
+#view-unblocker .sj-start-logo{width:54px;height:54px;display:grid;place-items:center;margin:0 auto 16px;border:1px solid #303746;border-radius:17px;background:#151a25;color:#a9bbff;font-size:22px}
+#view-unblocker .sj-start-content h2{margin:0;font-size:clamp(29px,5vw,43px);font-weight:600;letter-spacing:-.065em}
+#view-unblocker .sj-start-content p{margin:8px 0 22px;color:#898989;font-size:13px}
+#view-unblocker #sj-start-form{display:flex;gap:8px;width:min(440px,100%);margin:0 auto;padding:6px;border:1px solid #303030;border-radius:11px;background:#141414}
+#view-unblocker #sj-start-form:focus-within{border-color:#555;box-shadow:0 0 0 3px rgba(255,255,255,.035)}
+#view-unblocker #sj-start-form input{min-width:0;flex:1;padding:9px 10px;border:0;outline:0;background:transparent;color:#eee;font:inherit;font-size:13px}
+#view-unblocker #sj-start-form input::placeholder{color:#737373}
+#view-unblocker #sj-start-form button{width:36px;height:34px;border:0;border-radius:7px;background:#ededed;color:#111;cursor:pointer}
+#view-unblocker .sj-start-links{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:17px}
+#view-unblocker .sj-start-links button{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #262626;border-radius:8px;background:#121212;color:#bdbdbd;font:inherit;font-size:11px;cursor:pointer;transition:background .16s,border-color .16s}
+#view-unblocker .sj-start-links button:hover{background:#1b1b1b;border-color:#444;color:#fff}
+#view-unblocker .sj-start-links button i{color:#a4b5ff}
+#view-unblocker .sj-dock{position:relative;z-index:4;display:flex;align-items:center;gap:8px;min-height:62px;padding:9px 11px;background:#111;border-top:1px solid #292929}
+#view-unblocker .sj-dock-button{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:#a1a1a1;cursor:pointer;transition:background .16s,color .16s}
+#view-unblocker .sj-dock-button:hover:not(:disabled){background:#242424;color:#fff}
+#view-unblocker .sj-dock-button:disabled{opacity:.35;cursor:default}
+#view-unblocker .sj-address-form{height:38px;min-width:80px;flex:1;display:flex;align-items:center;gap:9px;padding:0 5px 0 12px;border:1px solid #303030;border-radius:9px;background:#080808;color:#888}
+#view-unblocker .sj-address-form:focus-within{border-color:#555;box-shadow:0 0 0 3px rgba(255,255,255,.035)}
+#view-unblocker .sj-address-form>i{font-size:12px}
+#view-unblocker .sj-address-form input{min-width:0;flex:1;height:100%;border:0;outline:0;background:transparent;color:#eee;font:inherit;font-size:12px}
+#view-unblocker .sj-address-form input::placeholder{color:#737373}
+#view-unblocker .sj-go{height:28px;padding:0 13px;border:0;border-radius:6px;background:#ededed;color:#111;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+#view-unblocker .sj-dock-actions{display:flex;align-items:center;gap:2px}
+#view-unblocker .sj-dock-actions #sj-clear-data{margin-left:3px}
+@media(max-width:760px){
+ #view-unblocker>.uv-heading{padding:9px 11px 7px}
+ #view-unblocker .sj-browser-stage{border-left:0;border-right:0;border-radius:0}
+ #view-unblocker .sj-dock{gap:4px;padding:7px 6px;flex-wrap:wrap}
+ #view-unblocker .sj-address-form{order:0;flex-basis:calc(100% - 46px)}
+ #view-unblocker .sj-dock> #sj-home{order:-1}
+ #view-unblocker .sj-dock-actions{width:100%;justify-content:space-around}
+ #view-unblocker .sj-dock-actions .sj-dock-button{width:36px;flex-basis:36px}
+ #view-unblocker .sj-tab-brand{display:none}
+}
+</style>
 </head>
 <body>
 <div id="bgLayer"></div>
@@ -1661,39 +1722,61 @@ Episode <input id="mvEpisode" type="number" min="1" value="1">
 </section>
 <section class="page-view" id="view-unblocker">
   <div class="uv-heading">
-    <div><h1><i class="fas fa-globe" aria-hidden="true"></i> Neural Browser</h1><p>A browser inside Neural UBG, powered by Scramjet.</p></div>
-    <div class="uv-badge"><i class="fas fa-circle-nodes"></i> SCRAMJET · WISP</div>
+    <div><h1><i class="fas fa-globe" aria-hidden="true"></i> Neural Browser</h1><p>Your browser, powered by Neural's existing Scramjet and Wisp connection.</p></div>
+    <div class="uv-badge"><i class="fas fa-circle-nodes"></i> NEURAL BROWSER</div>
   </div>
   <div class="sj-browser-stage" id="sj-browser-stage">
-    <div class="sj-tabbar"><div class="sj-tab"><i class="fas fa-globe"></i><span id="sj-tab-title">New tab</span><button type="button" id="sj-tab-close" title="Close tab" aria-label="Close tab">×</button></div><button type="button" class="sj-tab-add" id="sj-new-tab" title="New tab" aria-label="New tab"><i class="fas fa-plus"></i></button><span class="sj-tab-brand">NEURAL</span></div>
-    <div class="sj-browser-controls" id="sj-browser-controls">
-      <button type="button" id="sj-back" aria-label="Go back" title="Back"><i class="fas fa-arrow-left"></i></button>
-      <button type="button" id="sj-forward" aria-label="Go forward" title="Forward"><i class="fas fa-arrow-right"></i></button>
-      <button type="button" id="sj-home" aria-label="Home" title="Home"><i class="fas fa-house"></i></button>
-      <button type="button" id="sj-reload" aria-label="Reload website" title="Reload"><i class="fas fa-rotate-right"></i></button>
-      <form class="sj-address-form" id="uv-launch-form">
-        <i class="fas fa-lock" aria-hidden="true"></i>
-        <input id="uv-address-input" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="Search Google or enter a website address" aria-label="Search or enter a website">
+    <header class="sj-tabbar" aria-label="Browser tabs">
+      <div class="sj-tab-scroll">
+        <div class="sj-tab"><i class="fas fa-globe"></i><span id="sj-tab-title">New tab</span><button type="button" id="sj-tab-close" title="Close tab" aria-label="Close tab">×</button></div>
+      </div>
+      <button type="button" class="sj-tab-add" id="sj-new-tab" title="New tab" aria-label="New tab"><i class="fas fa-plus"></i></button>
+      <span class="sj-tab-brand">NEURAL</span>
+    </header>
+
+    <main class="sj-browser-main">
+      <div class="sj-browser-status" role="status" aria-live="polite"><span class="uv-state-dot" id="uv-state-dot"></span><span id="uv-state-text">Starting your browser…</span></div>
+      <div class="sj-frame-shell" id="sj-frame-shell">
+        <div class="sj-start-page" id="sj-start-page">
+          <div class="sj-start-content">
+            <div class="sj-start-logo"><i class="fas fa-globe"></i></div>
+            <h2>NEURAL</h2>
+            <p>Search the web or enter an address</p>
+            <form id="sj-start-form">
+              <input id="sj-start-input" type="text" placeholder="Search the web…" autocomplete="off" spellcheck="false">
+              <button type="submit" aria-label="Search"><i class="fas fa-arrow-right"></i></button>
+            </form>
+            <nav class="sj-start-links" aria-label="Shortcuts">
+              <button type="button" data-proxy-quick="https://www.google.com/"><i class="fab fa-google"></i><span>Google</span></button>
+              <button type="button" data-proxy-quick="https://www.youtube.com/"><i class="fab fa-youtube"></i><span>YouTube</span></button>
+              <button type="button" data-proxy-quick="https://www.tiktok.com/"><i class="fab fa-tiktok"></i><span>TikTok</span></button>
+              <button type="button" data-proxy-quick="https://discord.com/app"><i class="fab fa-discord"></i><span>Discord</span></button>
+              <button type="button" data-proxy-quick="https://www.snapchat.com/"><i class="fab fa-snapchat"></i><span>Snapchat</span></button>
+            </nav>
+          </div>
+        </div>
+        <div id="sj-frame-mount"></div>
+      </div>
+    </main>
+
+    <footer class="sj-dock" aria-label="Browser toolbar">
+      <button type="button" id="sj-home" class="sj-dock-button" aria-label="Home" title="Home"><i class="fas fa-house"></i></button>
+      <form class="sj-address-form" id="uv-launch-form" role="search" autocomplete="off">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input id="uv-address-input" type="text" inputmode="url" autocomplete="url" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Search or enter address" aria-label="Search or enter a website">
         <button class="sj-go" id="uv-launch-button" type="submit">Go</button>
       </form>
-      <button type="button" id="sj-mute" aria-label="Mute website audio" aria-pressed="false" title="Mute"><i class="fas fa-volume-up"></i></button>
-      <button type="button" id="sj-fullscreen" aria-label="Enter fullscreen" aria-pressed="false" title="Fullscreen"><i class="fas fa-expand"></i></button>
-      <button type="button" id="sj-clear-data" title="Clear Neural browser cache and storage"><i class="fas fa-trash-can"></i></button>
-    </div>
-    <div class="sj-bookmarks" aria-label="Quick links">
-      <button type="button" data-proxy-quick="https://www.google.com/"><i class="fab fa-google"></i> Google</button>
-      <button type="button" data-proxy-quick="https://www.youtube.com/"><i class="fab fa-youtube"></i> YouTube</button>
-      <button type="button" data-proxy-quick="https://www.tiktok.com/"><i class="fab fa-tiktok"></i> TikTok</button>
-      <button type="button" data-proxy-quick="https://discord.com/app"><i class="fab fa-discord"></i> Discord</button>
-      <button type="button" data-proxy-quick="https://www.snapchat.com/"><i class="fab fa-snapchat"></i> Snapchat</button>
-    </div>
-    <div class="sj-browser-status" role="status" aria-live="polite"><span class="uv-state-dot" id="uv-state-dot"></span><span id="uv-state-text">Starting your browser…</span></div>
-    <div class="sj-frame-shell" id="sj-frame-shell">
-      <div class="sj-start-page" id="sj-start-page"><div class="sj-start-content"><div class="sj-start-logo"><i class="fas fa-globe"></i></div><h2>Browse the web</h2><p>Search or enter a website address above to get started.</p><form id="sj-start-form"><input id="sj-start-input" type="text" placeholder="Search the web…" autocomplete="off"><button type="submit"><i class="fas fa-arrow-right"></i></button></form><div class="sj-start-links"><button type="button" data-proxy-quick="https://www.google.com/"><i class="fab fa-google"></i> Google</button><button type="button" data-proxy-quick="https://www.youtube.com/"><i class="fab fa-youtube"></i> YouTube</button><button type="button" data-proxy-quick="https://www.tiktok.com/"><i class="fab fa-tiktok"></i> TikTok</button><button type="button" data-proxy-quick="https://discord.com/app"><i class="fab fa-discord"></i> Discord</button><button type="button" data-proxy-quick="https://www.snapchat.com/"><i class="fab fa-snapchat"></i> Snapchat</button></div></div></div>
-      <div id="sj-frame-mount"></div>
-    </div>
+      <div class="sj-dock-actions">
+        <button type="button" id="sj-back" class="sj-dock-button" aria-label="Back" title="Back"><i class="fas fa-arrow-left"></i></button>
+        <button type="button" id="sj-forward" class="sj-dock-button" aria-label="Forward" title="Forward"><i class="fas fa-arrow-right"></i></button>
+        <button type="button" id="sj-reload" class="sj-dock-button" aria-label="Reload" title="Reload"><i class="fas fa-rotate-right"></i></button>
+        <button type="button" id="sj-mute" class="sj-dock-button" aria-label="Mute website audio" aria-pressed="false" title="Mute"><i class="fas fa-volume-up"></i></button>
+        <button type="button" id="sj-fullscreen" class="sj-dock-button" aria-label="Enter fullscreen" aria-pressed="false" title="Fullscreen"><i class="fas fa-expand"></i></button>
+        <button type="button" id="sj-clear-data" class="sj-dock-button" aria-label="Clear browser storage" title="Clear Neural browser storage"><i class="fas fa-trash-can"></i></button>
+      </div>
+    </footer>
   </div>
-  <p class="uv-footnote">Websites are displayed inside this page through your Scramjet + Wisp connection. Some sites may block embedding or require sign-in again.</p>
+  <p class="uv-footnote">Your Neural account, chat, AI, and backend stay separate from this browser interface. Some websites may limit embedding or require you to sign in again.</p>
 </section>
 <section class="page-view" id="view-chat">
 <div id="chatAuthGate" role="dialog" aria-modal="true" aria-labelledby="chatAuthTitle">
