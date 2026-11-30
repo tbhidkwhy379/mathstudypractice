@@ -1,0 +1,10 @@
+/scram/*
+  Access-Control-Allow-Origin: https://neural.qzz.io
+/baremux/*
+  Access-Control-Allow-Origin: https://neural.qzz.io
+/epoxy/*
+  Access-Control-Allow-Origin: https://neural.qzz.io
+/libcurl/*
+  Access-Control-Allow-Origin: https://neural.qzz.io
+/manifest.json
+  Access-Control-Allow-Origin: https://neural.qzz.io
