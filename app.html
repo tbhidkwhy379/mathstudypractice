@@ -4465,7 +4465,9 @@ showPage(p);});});
       _0x8f21=new ScramjetController({
         prefix:SCRAMJET_PREFIX,
         files:{
-          wasm:scramjetBundle.replace(/core\.js(?:\?.*)?$/,"sync.js")
+          wasm:scramjetBundle.replace(/core\.js(?:\?.*)?$/,"core.wasm"),
+          all:scramjetBundle,
+          sync:scramjetBundle.replace(/core\.js(?:\?.*)?$/,"sync.js")
         }
       });
       await _0x8f21.init();
