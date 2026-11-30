@@ -4028,8 +4028,8 @@ showPage(p);});});
   const APP_BASE_PATH=location.pathname.replace(/\/(?:app|index)\.html$/i,"").replace(/\/+$/,"");
   const APP_ASSET=path=>APP_BASE_PATH+(String(path).startsWith("/")?String(path):"/"+path);
   const WISP_URL=window.NEURAL_CONFIG?.wispUrl||"";
-  const ASSET_CDN_BASE=String(window.NEURAL_CONFIG?.assetCdnBase||"").trim().replace(/\\/+$/,"");
-  const CDN_ASSET=path=>ASSET_CDN_BASE?ASSET_CDN_BASE+"/"+String(path).replace(/^\\/+/, ""):"";
+  const ASSET_CDN_BASE=String(window.NEURAL_CONFIG?.assetCdnBase||"").trim().replace(/\/+$/,"");
+  const CDN_ASSET=path=>ASSET_CDN_BASE?ASSET_CDN_BASE+"/"+String(path).replace(/^\/+/,""):"";
   const SCRAMJET_PREFIX=window.NEURAL_CONFIG?.scramjetPrefix||APP_ASSET("/scramjet/");
   const SCRAMJET_SW_PATH=APP_ASSET("/scramjet-sw.js");
   const SCRAMJET_SW_SCOPE=APP_ASSET("/");
@@ -4277,7 +4277,7 @@ showPage(p);});});
     const failures=[];
     let hasTransientFailure=false;
     for(const candidate of paths){
-      const path=/^https?:\\/\\//i.test(String(candidate))?String(candidate):APP_ASSET(candidate);
+      const path=/^https?:\/\//i.test(String(candidate))?String(candidate):APP_ASSET(candidate);
       try{await _0x92d0(path);return path;}
       catch(error){
         const message=error&&error.message?error.message:String(error);
