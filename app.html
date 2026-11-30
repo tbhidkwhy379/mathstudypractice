@@ -1778,6 +1778,37 @@ Episode <input id="mvEpisode" type="number" min="1" value="1">
   </div>
   <p class="uv-footnote">Your Neural account, chat, AI, and backend stay separate from this browser interface. Some websites may limit embedding or require you to sign in again.</p>
 </section>
+
+<style>
+#developerTurnstileOverlay[hidden],#aiChatTurnstileOverlay[hidden]{display:none!important}
+.neural-turnstile-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,5,12,.86);backdrop-filter:blur(16px)}
+.neural-turnstile-card{width:min(100%,430px);padding:26px;border:1px solid rgba(142,177,220,.24);border-radius:16px;background:radial-gradient(ellipse at 100% 0,rgba(0,223,245,.09),transparent 48%),#0d1424;color:#f2f5ff;box-shadow:0 30px 90px rgba(0,0,0,.62)}
+.neural-turnstile-card h2{margin:0 0 8px;font-size:22px}
+.neural-turnstile-card p{margin:0 0 18px;color:#aeb8c9;font-size:13px;line-height:1.6}
+.neural-turnstile-widget{display:flex;align-items:center;justify-content:center;min-height:72px;margin:12px 0 18px;overflow:visible}
+.neural-turnstile-widget iframe{max-width:100%}
+.neural-turnstile-actions{display:flex;justify-content:flex-end;gap:9px}
+.neural-turnstile-actions button{min-height:40px;padding:9px 15px;border:1px solid rgba(160,177,207,.25);border-radius:9px;background:#172238;color:#eaf0ff;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.neural-turnstile-actions button:hover{border-color:#6c8cff;background:#202d47}
+@media(max-width:480px){.neural-turnstile-card{padding:20px}.neural-turnstile-widget{justify-content:flex-start;overflow-x:auto}}
+</style>
+<div id="developerTurnstileOverlay" class="neural-turnstile-overlay" hidden>
+  <div class="neural-turnstile-card" role="dialog" aria-modal="true" aria-labelledby="developerTurnstileTitle">
+    <h2 id="developerTurnstileTitle">Developer Mode verification</h2>
+    <p>Complete the Cloudflare check to continue enabling Developer Mode.</p>
+    <div id="developer-turnstile-widget" class="neural-turnstile-widget" aria-label="Cloudflare verification"></div>
+    <div class="neural-turnstile-actions"><button id="developerTurnstileCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+<div id="aiChatTurnstileOverlay" class="neural-turnstile-overlay" hidden>
+  <div class="neural-turnstile-card" role="dialog" aria-modal="true" aria-labelledby="aiChatTurnstileTitle">
+    <h2 id="aiChatTurnstileTitle">Verify before using AI chat</h2>
+    <p>Complete the Cloudflare check to securely continue with your AI message.</p>
+    <div id="ai-chat-turnstile-widget" class="neural-turnstile-widget" aria-label="Cloudflare verification"></div>
+    <div class="neural-turnstile-actions"><button id="aiChatTurnstileCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+
 <section class="page-view" id="view-chat">
 <div id="chatAuthGate" role="dialog" aria-modal="true" aria-labelledby="chatAuthTitle">
   <div class="chat-auth-card">
@@ -1995,37 +2026,47 @@ async function waitForDeveloperTurnstile(){
 }
 async function getDeveloperTurnstileToken(){
   const turnstile=await waitForDeveloperTurnstile();
-  if(turnstileWidgetId===null){
-    const mount=document.createElement('div');
-    mount.id='developer-turnstile-widget';
-    mount.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden';
-    document.body.appendChild(mount);
-    turnstileWidgetId=turnstile.render(mount,{
-      sitekey:TURNSTILE_SITE_KEY,
-      size:'invisible',
-      action:'developer_auth',
-      callback:(token)=>{if(typeof window.__developerTurnstileCallback==='function')window.__developerTurnstileCallback(token);},
-      'error-callback':()=>{if(typeof window.__developerTurnstileCallback==='function')window.__developerTurnstileCallback('');},
-      'expired-callback':()=>{if(typeof window.__developerTurnstileCallback==='function')window.__developerTurnstileCallback('');},
-      'timeout-callback':()=>{if(typeof window.__developerTurnstileCallback==='function')window.__developerTurnstileCallback('');}
-    });
-  }
+  if(!TURNSTILE_SITE_KEY)throw new Error('Cloudflare Turnstile site key is missing from neural-config.js.');
+  const overlay=document.getElementById('developerTurnstileOverlay');
+  const mount=document.getElementById('developer-turnstile-widget');
+  const cancel=document.getElementById('developerTurnstileCancel');
+  if(!overlay||!mount||!cancel)throw new Error('The visible Developer Mode verification area is missing.');
+  overlay.hidden=false;
   return await new Promise((resolve,reject)=>{
     let settled=false,timeoutId=null;
     const finish=(fn,value)=>{
       if(settled)return;
       settled=true;
       if(timeoutId!==null)clearTimeout(timeoutId);
+      cancel.removeEventListener('click',onCancel);
       window.__developerTurnstileCallback=null;
+      overlay.hidden=true;
       fn(value);
     };
-    window.__developerTurnstileCallback=(token)=>{
+    const onCancel=()=>finish(reject,new Error('Developer Mode verification was cancelled.'));
+    window.__developerTurnstileCallback=token=>{
       if(token)finish(resolve,token);
       else finish(reject,new Error('Cloudflare verification failed or expired. Please try again.'));
     };
-    try{turnstile.reset(turnstileWidgetId);turnstile.execute(turnstileWidgetId);}
-    catch(error){finish(reject,error);}
-    timeoutId=setTimeout(()=>finish(reject,new Error('Cloudflare verification timed out. Please try again.')),25000);
+    cancel.addEventListener('click',onCancel);
+    timeoutId=setTimeout(()=>finish(reject,new Error('Cloudflare verification timed out. Please try again.')),60000);
+    try{
+      if(turnstileWidgetId===null){
+        turnstileWidgetId=turnstile.render(mount,{
+          sitekey:TURNSTILE_SITE_KEY,
+          size:'normal',
+          theme:'dark',
+          appearance:'always',
+          action:'developer_auth',
+          callback:token=>{if(typeof window.__developerTurnstileCallback==='function')window.__developerTurnstileCallback(token);},
+          'error-callback':()=>{if(typeof window.__developerTurnstileCallback==='function')window.__developerTurnstileCallback('');},
+          'expired-callback':()=>{if(typeof window.__developerTurnstileCallback==='function')window.__developerTurnstileCallback('');},
+          'timeout-callback':()=>{if(typeof window.__developerTurnstileCallback==='function')window.__developerTurnstileCallback('');}
+        });
+      }else{
+        turnstile.reset(turnstileWidgetId);
+      }
+    }catch(error){finish(reject,error);}
   });
 }
 async function requestDeveloperGate(action,passcodeOrToken,turnstileToken){
@@ -3059,28 +3100,46 @@ async function getAiChatClearance(){
     if(!DEV_GATEKEEPER_URL)throw new Error('AI chat security is not configured. Check the Gatekeeper URL in neural-config.js.');
     const turnstile=await waitForDeveloperTurnstile();
     if(!TURNSTILE_SITE_KEY)throw new Error('Cloudflare Turnstile site key is missing from neural-config.js.');
-    if(aiChatTurnstileWidgetId===null){
-      const mount=document.createElement('div');
-      mount.id='ai-chat-turnstile-widget';
-      mount.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden';
-      document.body.appendChild(mount);
-      aiChatTurnstileWidgetId=turnstile.render(mount,{
-        sitekey:TURNSTILE_SITE_KEY,
-        size:'invisible',
-        action:'ai_chat_check',
-        callback:token=>{if(typeof window.__aiChatTurnstileCallback==='function')window.__aiChatTurnstileCallback(token);},
-        'error-callback':()=>{if(typeof window.__aiChatTurnstileCallback==='function')window.__aiChatTurnstileCallback('');},
-        'expired-callback':()=>{if(typeof window.__aiChatTurnstileCallback==='function')window.__aiChatTurnstileCallback('');},
-        'timeout-callback':()=>{if(typeof window.__aiChatTurnstileCallback==='function')window.__aiChatTurnstileCallback('');}
-      });
-    }
+    const overlay=document.getElementById('aiChatTurnstileOverlay');
+    const mount=document.getElementById('ai-chat-turnstile-widget');
+    const cancel=document.getElementById('aiChatTurnstileCancel');
+    if(!overlay||!mount||!cancel)throw new Error('The visible AI chat verification area is missing.');
+    overlay.hidden=false;
     const turnstileToken=await new Promise((resolve,reject)=>{
       let settled=false,timeoutId=null;
-      const finish=(fn,value)=>{if(settled)return;settled=true;if(timeoutId!==null)clearTimeout(timeoutId);window.__aiChatTurnstileCallback=null;fn(value);};
-      window.__aiChatTurnstileCallback=token=>token?finish(resolve,token):finish(reject,new Error('Cloudflare AI chat verification failed. Please try again.'));
-      try{turnstile.reset(aiChatTurnstileWidgetId);turnstile.execute(aiChatTurnstileWidgetId);}
-      catch(error){finish(reject,error);}
-      timeoutId=setTimeout(()=>finish(reject,new Error('Cloudflare AI chat verification timed out. Please try again.')),25000);
+      const finish=(fn,value)=>{
+        if(settled)return;
+        settled=true;
+        if(timeoutId!==null)clearTimeout(timeoutId);
+        cancel.removeEventListener('click',onCancel);
+        window.__aiChatTurnstileCallback=null;
+        overlay.hidden=true;
+        fn(value);
+      };
+      const onCancel=()=>finish(reject,new Error('AI chat verification was cancelled.'));
+      window.__aiChatTurnstileCallback=token=>{
+        if(token)finish(resolve,token);
+        else finish(reject,new Error('Cloudflare AI chat verification failed or expired. Please try again.'));
+      };
+      cancel.addEventListener('click',onCancel);
+      timeoutId=setTimeout(()=>finish(reject,new Error('Cloudflare AI chat verification timed out. Please try again.')),60000);
+      try{
+        if(aiChatTurnstileWidgetId===null){
+          aiChatTurnstileWidgetId=turnstile.render(mount,{
+            sitekey:TURNSTILE_SITE_KEY,
+            size:'normal',
+            theme:'dark',
+            appearance:'always',
+            action:'ai_chat_check',
+            callback:token=>{if(typeof window.__aiChatTurnstileCallback==='function')window.__aiChatTurnstileCallback(token);},
+            'error-callback':()=>{if(typeof window.__aiChatTurnstileCallback==='function')window.__aiChatTurnstileCallback('');},
+            'expired-callback':()=>{if(typeof window.__aiChatTurnstileCallback==='function')window.__aiChatTurnstileCallback('');},
+            'timeout-callback':()=>{if(typeof window.__aiChatTurnstileCallback==='function')window.__aiChatTurnstileCallback('');}
+          });
+        }else{
+          turnstile.reset(aiChatTurnstileWidgetId);
+        }
+      }catch(error){finish(reject,error);}
     });
     const response=await fetch(DEV_GATEKEEPER_URL,{
       method:'POST',
