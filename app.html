@@ -4031,7 +4031,7 @@ showPage(p);});});
   const ASSET_CDN_BASE=String(window.NEURAL_CONFIG?.assetCdnBase||"").trim().replace(/\/+$/,"");
   const CDN_ASSET=path=>ASSET_CDN_BASE?ASSET_CDN_BASE+"/"+String(path).replace(/^\/+/,""):"";
   const SCRAMJET_PREFIX=window.NEURAL_CONFIG?.scramjetPrefix||APP_ASSET("/scramjet/");
-  const SCRAMJET_SW_PATH=APP_ASSET("/browser-sw.js");
+  const SCRAMJET_SW_PATH=APP_ASSET("/browser.js");
   const SCRAMJET_SW_SCOPE=APP_ASSET("/");
   const DEFAULT_URL="https://www.tiktok.com/";
   let _0x51a2=null,_0x7b30=null,_0x8f21=null,_0xa14c=null;
@@ -4341,7 +4341,7 @@ showPage(p);});});
       });
     }
 
-    if(_0x8d03(navigator.serviceWorker.controller)!=="/browser-sw.js"){
+    if(_0x8d03(navigator.serviceWorker.controller)!=="/browser.js"){
       const _0xreloadKey="neural-scramjet-worker-reload";
       if(sessionStorage.getItem(_0xreloadKey)!=="1"){
         sessionStorage.setItem(_0xreloadKey,"1");
@@ -4356,7 +4356,7 @@ showPage(p);});});
   }
   async function _0x7c42(){
     const controller=navigator.serviceWorker.controller;
-    if(_0x8d03(controller)!=="/browser-sw.js"){
+    if(_0x8d03(controller)!=="/browser.js"){
       throw new Error("Scramjet is not controlling this tab. Close every Neural UBG tab and reopen app.html.");
     }
     if(typeof MessageChannel!=="function")throw new Error("This browser does not support MessageChannel.");
