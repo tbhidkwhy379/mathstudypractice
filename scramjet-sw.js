@@ -4,7 +4,7 @@ const APP_BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, "
 // The service-worker entrypoint stays on Neural's origin; its version-pinned
 // Scramjet runtime is loaded from the public CDN mirror.
 try {
-  importScripts("https://cdn.jsdelivr.net/gh/tbhidkwhy379/mathstudypractice@9a214d5848f9d91a39aa692091bd9904a15e7bb4/scram/scramjet.all.js");
+  importScripts("https://cdn.jsdelivr.net/gh/tbhidkwhy379/mathstudypractice@1b1867e5c6036a56734e68a32808dbf820ec0d8c/scram/scramjet.all.js");
 } catch (cdnError) {
   console.warn("[Neural Scramjet] CDN runtime unavailable; trying the same-origin build.", cdnError);
   importScripts(APP_BASE_PATH + "/scram/scramjet.all.js");
