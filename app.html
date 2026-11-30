@@ -4549,15 +4549,20 @@ showPage(p);});});
   function _0x2e4b(){
     const mount=_0x3e91("sj-frame-mount");
     if(!mount)throw new Error("The Scramjet browser frame container is missing.");
-    if(activeBrowserTab)return activeBrowserTab.handle;
-    const record={id:++browserTabCounter,title:"New tab",url:"",handle:null,frame:null,_neuralRepairing:false,_neuralRecoveredFor:""};
-    browserTabs.push(record);
-    activeBrowserTab=record;
-    _0xBindBrowserTabFrame(record,mount);
-    browserTabs.forEach(tab=>{tab.frame.style.display=tab===record?"block":"none";});
+    // New tabs are created as lightweight blank records. Build their Scramjet
+    // frame only when the user first navigates, so the + button works even
+    // before a proxy connection is needed.
+    if(!activeBrowserTab){
+      activeBrowserTab={id:++browserTabCounter,title:"New tab",url:"",handle:null,frame:null,_neuralRepairing:false,_neuralRecoveredFor:""};
+      browserTabs.push(activeBrowserTab);
+    }
+    if(!activeBrowserTab.handle||!activeBrowserTab.frame){
+      _0xBindBrowserTabFrame(activeBrowserTab,mount);
+    }
+    browserTabs.forEach(tab=>{if(tab.frame)tab.frame.style.display=tab===activeBrowserTab?"block":"none";});
+    _0xa14c=activeBrowserTab.handle;
     renderBrowserTabs();
-    _0xa14c=record.handle;
-    return record.handle;
+    return activeBrowserTab.handle;
   }
   function renderBrowserTabs(){
     const bar=document.querySelector(".sj-tabbar");
@@ -4582,18 +4587,18 @@ showPage(p);});});
   }
   function switchBrowserTab(record){
     if(!record||!browserTabs.includes(record))return;
-    activeBrowserTab=record;_0xa14c=record.handle;
+    activeBrowserTab=record;_0xa14c=record.handle||null;
     const mount=_0x3e91("sj-frame-mount");
-    if(mount&&record.frame.parentElement!==mount)mount.appendChild(record.frame);
-    browserTabs.forEach(tab=>{tab.frame.style.display=tab===record?"block":"none";});
+    if(mount&&record.frame&&record.frame.parentElement!==mount)mount.appendChild(record.frame);
+    browserTabs.forEach(tab=>{if(tab.frame)tab.frame.style.display=tab===record?"block":"none";});
     if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value=record.url||"";
-    if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent=record.title;
+    if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent=record.title||"New tab";
     if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=!!record.url;
     renderBrowserTabs();_0x7d91();
   }
   function closeBrowserTab(record){
     const index=browserTabs.indexOf(record);if(index<0)return;
-    try{record.frame.remove();}catch(error){}
+    try{if(record.frame)record.frame.remove();}catch(error){}
     browserTabs.splice(index,1);
     if(activeBrowserTab===record)activeBrowserTab=browserTabs[Math.max(0,index-1)]||null;
     if(activeBrowserTab)switchBrowserTab(activeBrowserTab);
@@ -4652,7 +4657,7 @@ showPage(p);});});
         const handle=_0xBindBrowserTabFrame(tab,mount);
         if(targetUrl)handle.go(targetUrl);
       }
-      browserTabs.forEach(tab=>{tab.frame.style.display=tab===activeBrowserTab?"block":"none";});
+      browserTabs.forEach(tab=>{if(tab.frame)tab.frame.style.display=tab===activeBrowserTab?"block":"none";});
       _0xa14c=activeBrowserTab&&activeBrowserTab.handle||null;
       if(_0x3e91("sj-browser-stage"))_0x3e91("sj-browser-stage").hidden=false;
       if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=true;
@@ -4748,8 +4753,29 @@ showPage(p);});});
   const startForm=_0x3e91("sj-start-form"),startInput=_0x3e91("sj-start-input");
   if(startForm)startForm.addEventListener("submit",event=>{event.preventDefault();if(startInput)_0x9c31(startInput.value);});
   const homeButton=_0x3e91("sj-home"),newTabButton=_0x3e91("sj-new-tab"),closeTabButton=_0x3e91("sj-tab-close");
-  if(homeButton)homeButton.addEventListener("click",()=>{if(activeBrowserTab){activeBrowserTab.url="";activeBrowserTab.title="New tab";}if(activeBrowserTab){activeBrowserTab.frame.style.display="none";}_0xa14c=null;if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=false;if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value="";if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";renderBrowserTabs();});
-  if(newTabButton)newTabButton.addEventListener("click",()=>{browserTabs.forEach(tab=>{tab.frame.style.display="none";});activeBrowserTab=null;_0xa14c=null;if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value="";if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=false;const stage=_0x3e91("sj-browser-stage");if(stage)stage.hidden=false;renderBrowserTabs();});
+  if(homeButton)homeButton.addEventListener("click",()=>{
+    if(activeBrowserTab){activeBrowserTab.url="";activeBrowserTab.title="New tab";if(activeBrowserTab.frame)activeBrowserTab.frame.style.display="none";}
+    _0xa14c=null;
+    if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=false;
+    if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value="";
+    if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";
+    renderBrowserTabs();
+  });
+  if(newTabButton)newTabButton.addEventListener("click",()=>{
+    // Add an actual blank tab record immediately. Its Scramjet iframe is
+    // created lazily on first navigation by _0x2e4b().
+    browserTabs.forEach(tab=>{if(tab.frame)tab.frame.style.display="none";});
+    const record={id:++browserTabCounter,title:"New tab",url:"",handle:null,frame:null,_neuralRepairing:false,_neuralRecoveredFor:""};
+    browserTabs.push(record);
+    activeBrowserTab=record;
+    _0xa14c=null;
+    if(_0x3e91("uv-address-input"))_0x3e91("uv-address-input").value="";
+    if(_0x3e91("sj-tab-title"))_0x3e91("sj-tab-title").textContent="New tab";
+    if(_0x3e91("sj-start-page"))_0x3e91("sj-start-page").hidden=false;
+    const stage=_0x3e91("sj-browser-stage");if(stage)stage.hidden=false;
+    renderBrowserTabs();
+    if(_0x3e91("sj-start-input"))_0x3e91("sj-start-input").focus();
+  });
   if(closeTabButton)closeTabButton.addEventListener("click",()=>{if(activeBrowserTab)closeBrowserTab(activeBrowserTab);else if(_0x3e91("sj-home"))_0x3e91("sj-home").click();});
   const backButton=_0x3e91("sj-back"),forwardButton=_0x3e91("sj-forward"),reloadButton=_0x3e91("sj-reload");
   const fullscreenButton=_0x3e91("sj-fullscreen"),browserStage=_0x3e91("sj-browser-stage");
