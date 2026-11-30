@@ -1,2 +1,0 @@
-# Scramjet routes are handled by the root-scope service worker.
-/scramjet/*  /app.html  200
