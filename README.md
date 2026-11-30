@@ -9,7 +9,7 @@ Pinned compatible package set:
 - Libcurl transport 1.5.2
 - Epoxy transport 2.1.29
 
-The matching licences and notices are in THIRD-PARTY-NOTICES.md.
+The package licence files are in licenses/, with version notes in THIRD-PARTY-NOTICES.md.
 Neural's service worker and BareMux SharedWorker entrypoint remain
 hosted on neural.qzz.io; they import the pinned runtime implementation
 from this static CDN package.
