@@ -45,7 +45,7 @@ This file explains the Scramjet-only local identifier scrambling in `app.html`. 
 
 ## Readable configuration that must remain stable
 
-- `WISP_URL`: Render-hosted Wisp WebSocket endpoint.
+- `WISP_URL`: Cloudflare Worker-proxied Wisp WebSocket endpoint (`wss://wisp.neural.qzz.io/wisp/`), forwarded to the Render Wisp origin.
 - `SCRAMJET_PREFIX`: proxy route prefix; currently `/scramjet/`.
 - `DEFAULT_URL`: default website opened by the browser.
 - Scramjet IndexedDB database: `$scramjet`.

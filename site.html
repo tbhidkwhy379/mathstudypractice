@@ -866,8 +866,12 @@ var a=document.querySelector('.dock a[data-page="music"]');if(a)a.classList.remo
 try{(function(){
 /* ===== BROWSER (Ultraviolet proxy, in-page) ===== */
 /* A public wisp relay is required. Swap it with CSP_SET_WISP("wss://your-wisp/") in the console. */
-var WISP_URL='wss://wisp.rhw.one/';
-try{WISP_URL=localStorage.getItem('csp-wisp')||WISP_URL;}catch(e){}
+var WISP_URL='wss://wisp.neural.qzz.io/wisp/';
+try{
+ var savedWisp=localStorage.getItem('csp-wisp')||'';
+ if(/onrender\.com/i.test(savedWisp)){localStorage.setItem('csp-wisp',WISP_URL);savedWisp=WISP_URL;}
+ if(savedWisp)WISP_URL=savedWisp;
+}catch(e){}
 const dbg=document.getElementById('debugConsole'),statusBar=document.getElementById('statusBar');
 function blog(msg,type){const line=document.createElement('div');
 line.className=type==='error'?'dbg-error':type==='warn'?'dbg-warn':'dbg-info';

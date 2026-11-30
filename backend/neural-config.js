@@ -9,7 +9,7 @@ window.NEURAL_CONFIG = Object.freeze({
   // Cloudflare Worker URLs. Keep the trailing slash.
   aiApiUrl: "https://api.sapktaayush.workers.dev/",
   gatekeeperUrl: "https://gatekeeper.sapktaayush.workers.dev/",
-  wispUrl: "wss://proxy-scramjet-8xz5.onrender.com/wisp/",
+  wispUrl: "wss://wisp.neural.qzz.io/wisp/",
   // Public CDN mirror for the exact pinned Neural Scramjet v1 asset set.
   assetCdnBase: "https://mathstudypractice-6t1.pages.dev",
   scramjetPrefix: NEURAL_APP_BASE + "/scramjet/",

@@ -4086,7 +4086,24 @@ showPage(p);});});
   // actual directory so both deployment shapes work.
   const APP_BASE_PATH=location.pathname.replace(/\/(?:app|index)\.html$/i,"").replace(/\/+$/,"");
   const APP_ASSET=path=>APP_BASE_PATH+(String(path).startsWith("/")?String(path):"/"+path);
-  const WISP_URL=window.NEURAL_CONFIG?.wispUrl||"";
+  // Migrate stale Wisp endpoints saved by older Neural/BareMux builds.
+  // Keep this scoped to Wisp URLs; unrelated Render-backed settings are untouched.
+  const NEURAL_WISP_URL="wss://wisp.neural.qzz.io/wisp/";
+  try{
+    const legacyWispPattern=/(?:wss?|https?):\/\/[^"'\\\s]*onrender\.com(?:\/wisp\/?)/gi;
+    for(let storageIndex=0;storageIndex<localStorage.length;storageIndex++){
+      const storageKey=localStorage.key(storageIndex);
+      if(!storageKey)continue;
+      const storedValue=localStorage.getItem(storageKey);
+      if(typeof storedValue!=="string"||!storedValue.includes("onrender.com"))continue;
+      let migratedValue=storedValue.replace(legacyWispPattern,NEURAL_WISP_URL);
+      if(migratedValue===storedValue&&/wisp/i.test(storageKey))migratedValue=NEURAL_WISP_URL;
+      if(migratedValue!==storedValue)localStorage.setItem(storageKey,migratedValue);
+    }
+  }catch(storageMigrationError){
+    console.warn("[Neural Wisp] Could not migrate a saved Wisp URL:",storageMigrationError);
+  }
+  const WISP_URL=NEURAL_WISP_URL;
   const ASSET_CDN_BASE=String(window.NEURAL_CONFIG?.assetCdnBase||"").trim().replace(/\/+$/,"");
   const CDN_ASSET=path=>ASSET_CDN_BASE?ASSET_CDN_BASE+"/"+String(path).replace(/^\/+/,""):"";
   const SCRAMJET_PREFIX=window.NEURAL_CONFIG?.scramjetPrefix||APP_ASSET("/scramjet/");

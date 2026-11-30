@@ -17,13 +17,13 @@ The build copies the pinned browser assets into `public/scram/`, `public/baremux
 
 - Scramjet URL prefix: `/scramjet/`
 - Root service worker: `/scramjet-sw.js` (scope `/`)
-- Wisp WebSocket endpoint: `wss://proxy-scramjet-8xz5.onrender.com/wisp/`
+- Wisp WebSocket endpoint: `wss://wisp.neural.qzz.io/wisp/` (proxied through Cloudflare Worker `wisp-proxy`)
 - Primary transport: Epoxy through BareMux
 - Fallback transport: Libcurl through BareMux
 
 The page prefers Epoxy's TLS implementation through BareMux, with Libcurl as a setup fallback. The page initializes Scramjet with an explicit `/scramjet/` prefix. After the controller saves its configuration to IndexedDB, it performs a worker handshake; the service worker reloads the stored configuration and confirms the prefix and WASM path before any website is opened.
 
-GitHub Pages is static: it serves the Scramjet runtime and app files. The Wisp WebSocket service is hosted separately on Render. Static hosting cannot itself accept Wisp WebSocket connections.
+GitHub Pages is static: it serves the Scramjet runtime and app files. The browser connects to the Cloudflare Worker at `wisp.neural.qzz.io`, which forwards HTTP and WebSocket traffic to the existing Render-hosted Wisp service. Static hosting cannot itself accept Wisp WebSocket connections.
 
 The Unblocker checks the same verified Firebase Chat session before initialization. This is a frontend route gate. **It does not authenticate direct connections to the public Wisp server**; enforcing account access for direct Wisp clients requires Firebase ID-token verification and per-user connection controls on the Render Wisp server.
 
