@@ -67,6 +67,15 @@ jobs:
           cp public/unblocker-assets.json assets-cdn/manifest.json
           cp THIRD-PARTY-UNBLOCKER-NOTICES.md assets-cdn/THIRD-PARTY-NOTICES.md
 
+          # Include the license files distributed with each exact npm package.
+          mkdir -p assets-cdn/licenses
+          for pkg in @mercuryworkshop/scramjet @mercuryworkshop/bare-mux @mercuryworkshop/libcurl-transport @mercuryworkshop/epoxy-transport; do
+            package_name="${pkg##*/}"
+            while IFS= read -r -d '' license_file; do
+              cp "$license_file" "assets-cdn/licenses/${package_name}-$(basename "$license_file")"
+            done < <(find "node_modules/$pkg" -maxdepth 1 -type f -iname 'license*' -print0)
+          done
+
           cat > assets-cdn/README.md <<'EOF'
           # Neural browser runtime assets
 
@@ -79,7 +88,7 @@ jobs:
           - Libcurl transport 1.5.2
           - Epoxy transport 2.1.29
 
-          The matching licences and notices are in THIRD-PARTY-NOTICES.md.
+          The package licence files are in licenses/, with version notes in THIRD-PARTY-NOTICES.md.
           Neural's service worker and BareMux SharedWorker entrypoint remain
           hosted on neural.qzz.io; they import the pinned runtime implementation
           from this static CDN package.
