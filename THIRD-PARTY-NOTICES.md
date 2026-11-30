@@ -11,6 +11,6 @@ These versions are intentionally pinned as a compatible Scramjet v1 + BareMux 2.
 
 Run `npm install` followed by `npm run build:unblocker` to copy browser assets into `public/scram`, `public/baremux`, `public/libcurl` and `public/epoxy`.
 
-The Wisp endpoint is hosted separately at `wss://proxy-scramjet-8xz5.onrender.com/wisp/`.
+The browser connects to the Wisp endpoint through Cloudflare at `wss://wisp.neural.qzz.io/wisp/`; the `wisp-proxy` Worker forwards HTTP and WebSocket requests to the existing Render Wisp origin.
 
 - The Neural Browser shell also adapts browser layout and interaction concepts from 55GMS (AGPL-3.0); see `THIRD-PARTY-55GMS.md`. Neural's existing Scramjet v1 + BareMux runtime and Wisp backend are retained.
