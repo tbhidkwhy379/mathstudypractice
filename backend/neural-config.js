@@ -10,6 +10,8 @@ window.NEURAL_CONFIG = Object.freeze({
   aiApiUrl: "https://api.sapktaayush.workers.dev/",
   gatekeeperUrl: "https://gatekeeper.sapktaayush.workers.dev/",
   wispUrl: "wss://proxy-scramjet-8xz5.onrender.com/wisp/",
+  // Public CDN mirror for the exact pinned Neural Scramjet v1 asset set.
+  assetCdnBase: "https://cdn.jsdelivr.net/gh/tbhidkwhy379/mathstudypractice@neural-assets-cdn",
   scramjetPrefix: NEURAL_APP_BASE + "/scramjet/",
 
   // Public Cloudflare Turnstile site key (not the secret key).
