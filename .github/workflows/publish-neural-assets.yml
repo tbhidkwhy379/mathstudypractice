@@ -1,4 +1,4 @@
-name: Publish Neural browser assets to jsDelivr
+name: Publish Neural browser assets to Cloudflare Pages
 
 on:
   push:
@@ -76,6 +76,21 @@ jobs:
             done < <(find "node_modules/$pkg" -maxdepth 1 -type f -iname 'license*' -print0)
           done
 
+          # Restrict CORS-enabled browser asset requests to Neural's website origin.
+          # Pages' default wildcard CORS header is replaced for these runtime paths.
+          cat > assets-cdn/_headers <<'EOF'
+          /scram/*
+            Access-Control-Allow-Origin: https://neural.qzz.io
+          /baremux/*
+            Access-Control-Allow-Origin: https://neural.qzz.io
+          /epoxy/*
+            Access-Control-Allow-Origin: https://neural.qzz.io
+          /libcurl/*
+            Access-Control-Allow-Origin: https://neural.qzz.io
+          /manifest.json
+            Access-Control-Allow-Origin: https://neural.qzz.io
+          EOF
+
           cat > assets-cdn/README.md <<'EOF'
           # Neural browser runtime assets
 
@@ -109,5 +124,5 @@ jobs:
 
           ASSET_SHA="$(git -C assets-cdn rev-parse HEAD)"
           echo "Asset commit: ${ASSET_SHA}" >> "$GITHUB_STEP_SUMMARY"
-          echo "CDN base: https://cdn.jsdelivr.net/gh/tbhidkwhy379/mathstudypractice@${ASSET_SHA}/" >> "$GITHUB_STEP_SUMMARY"
+          echo "Cloudflare Pages CDN base: https://mathstudypractice-6t1.pages.dev/" >> "$GITHUB_STEP_SUMMARY"
           echo "Published Neural assets at commit ${ASSET_SHA}"
