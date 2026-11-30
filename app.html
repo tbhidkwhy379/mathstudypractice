@@ -4028,6 +4028,8 @@ showPage(p);});});
   const APP_BASE_PATH=location.pathname.replace(/\/(?:app|index)\.html$/i,"").replace(/\/+$/,"");
   const APP_ASSET=path=>APP_BASE_PATH+(String(path).startsWith("/")?String(path):"/"+path);
   const WISP_URL=window.NEURAL_CONFIG?.wispUrl||"";
+  const ASSET_CDN_BASE=String(window.NEURAL_CONFIG?.assetCdnBase||"").trim().replace(/\\/+$/,"");
+  const CDN_ASSET=path=>ASSET_CDN_BASE?ASSET_CDN_BASE+"/"+String(path).replace(/^\\/+/, ""):"";
   const SCRAMJET_PREFIX=window.NEURAL_CONFIG?.scramjetPrefix||APP_ASSET("/scramjet/");
   const SCRAMJET_SW_PATH=APP_ASSET("/scramjet-sw.js");
   const SCRAMJET_SW_SCOPE=APP_ASSET("/");
@@ -4275,7 +4277,7 @@ showPage(p);});});
     const failures=[];
     let hasTransientFailure=false;
     for(const candidate of paths){
-      const path=APP_ASSET(candidate);
+      const path=/^https?:\\/\\//i.test(String(candidate))?String(candidate):APP_ASSET(candidate);
       try{await _0x92d0(path);return path;}
       catch(error){
         const message=error&&error.message?error.message:String(error);
@@ -4392,8 +4394,9 @@ showPage(p);});});
   }
   async function _0x3d8e(name,args){
     // Prefer generated public ESM assets; retry transient network/CDN failures.
-    const version="neural-20261129-auto-repair-1";
+    const version="neural-20261130-cdn-1";
     const candidates=[
+      ...(ASSET_CDN_BASE?[CDN_ASSET(name+"/index.module.js?v="+version),CDN_ASSET(name+"/index.mjs?v="+version)]:[]),
       APP_ASSET("/public/"+name+"/index.module.js?v="+version),
       APP_ASSET("/"+name+"/index.module.js?v="+version),
       APP_ASSET("/public/"+name+"/index.mjs?v="+version),
@@ -4425,13 +4428,14 @@ showPage(p);});});
       if(!("SharedWorker" in window))throw new Error("This browser does not support SharedWorker, which BareMux requires.");
       _0x4f2b("Loading BareMux transport…");
       const baremuxAsset=await _0x92d1([
-        "/public/baremux/index.js?v=baremux-public-5",
-        "/baremux/index.js?v=baremux-root-5"
+        ...(ASSET_CDN_BASE?[CDN_ASSET("baremux/index.js?v=baremux-cdn-1")]:[]),
+        "/public/baremux/index.js?v=baremux-public-6",
+        "/baremux/index.js?v=baremux-root-6"
       ]);
       if(!window.BareMux||typeof window.BareMux.BareMuxConnection!=="function")throw new Error("BareMux script loaded from "+baremuxAsset+" but its API is missing.");
-      const baremuxWorker=baremuxAsset.startsWith(APP_ASSET("/public/"))
-        ?APP_ASSET("/public/baremux/worker.js?v=baremux-public-5")
-        :APP_ASSET("/baremux/worker.js?v=baremux-root-5");
+      // SharedWorker entry scripts must be same-origin. This small first-party
+      // loader imports the pinned BareMux worker implementation from the CDN.
+      const baremuxWorker=APP_ASSET("/neural-baremux-worker.js?v=baremux-loader-1");
       _0x7b30=new window.BareMux.BareMuxConnection(baremuxWorker);
       _0x4f2b("Connecting to the Wisp transport…");
       try{
@@ -4444,7 +4448,11 @@ showPage(p);});});
         const selected=await _0x3d8e("libcurl",[{wisp:WISP_URL}]);
         _0x4f2b("Libcurl fallback selected ("+selected+"). Loading Scramjet…");
       }
-      const scramjetBundle=await _0x92d1(["/scram/scramjet.all.js?v=scramjet-root-3","/public/scram/scramjet.all.js?v=scramjet-public-3"]);
+      const scramjetBundle=await _0x92d1([
+        ...(ASSET_CDN_BASE?[CDN_ASSET("scram/scramjet.all.js?v=scramjet-cdn-1")]:[]),
+        "/scram/scramjet.all.js?v=scramjet-root-4",
+        "/public/scram/scramjet.all.js?v=scramjet-public-4"
+      ]);
       if(typeof window.$scramjetLoadController!=="function")throw new Error("Scramjet did not initialise. Loaded "+scramjetBundle+" but its controller API is missing.");
       // Update the service worker first so the new database-repair message handler is available.
       await _0x1e5a();
