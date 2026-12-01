@@ -1,6 +1,6 @@
 import express from "express";
 import { createRequire } from "node:module";
-import { dirname, join, basename } from "node:path";
+import { dirname, join, basename, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
