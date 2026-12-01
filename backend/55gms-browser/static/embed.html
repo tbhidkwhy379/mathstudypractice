@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neural Browser — Loading</title>
+    
+    <script src="https://cdn.jsdelivr.net/gh/55gms/assets@bfac352da7d391bcb68e867ca5e55f20ea2b0fb7/lib/vendor-core.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/55gms/assets@bfac352da7d391bcb68e867ca5e55f20ea2b0fb7/lib/vendor-frame.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/55gms/assets@bfac352da7d391bcb68e867ca5e55f20ea2b0fb7/lib/vendor-util.js"></script>
+    <script src="/assets/lib/vendor-net.js?v=3.0.1-1"></script>
+    <script src="/assets/js/frame-runtime.js?v=1"></script>
+
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0a0a0a;
+        --surface: #111111;
+        --border: #262626;
+        --text: #ededed;
+        --text-2: #a1a1a1;
+        --accent: #3b82f6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          "Geist",
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        overflow: hidden;
+      }
+
+      #iframe-container {
+        position: fixed;
+        inset: 0;
+      }
+
+      #iframe-container iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+        background: #fff;
+      }
+
+      .status {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        background: var(--bg);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.2s ease,
+          visibility 0.2s ease;
+      }
+
+      .status.visible {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .status-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        max-width: 360px;
+        padding: 0 24px;
+        text-align: center;
+      }
+
+      .status-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 500;
+      }
+
+      .status-text {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--text-2);
+      }
+
+      .spinner {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid var(--border);
+        border-top-color: var(--text);
+        animation: spin 0.8s linear infinite;
+      }
+
+      .status-icon {
+        display: none;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: #f5a524;
+      }
+
+      .status.error .spinner {
+        display: none;
+      }
+
+      .status.error .status-icon {
+        display: grid;
+      }
+
+      .status-btn {
+        display: none;
+        margin-top: 4px;
+        height: 32px;
+        padding: 0 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--text);
+        color: var(--bg);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .status.error .status-btn {
+        display: inline-block;
+      }
+
+      .status-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation-duration: 2s;
+        }
+
+        .status {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="status" class="status" role="status" aria-live="polite">
+      <div class="status-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="status-icon" aria-hidden="true">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+            />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </div>
+        <p id="status-title" class="status-title">Connecting</p>
+        <p id="status-text" class="status-text">
+          Starting a secure connection…
+        </p>
+        <button id="status-retry" class="status-btn" type="button">
+          Try again
+        </button>
+      </div>
+    </div>
+
+    <div id="iframe-container"></div>
+
+    <script>
+      const inShell = window.parent && window.parent !== window;
+
+      function emit(type, detail = {}) {
+        if (!inShell) return;
+        window.parent.postMessage({ type, ...detail }, location.origin);
+      }
+
+      const statusEl = document.getElementById("status");
+      const statusTitle = document.getElementById("status-title");
+      const statusText = document.getElementById("status-text");
+
+      function showStatus(title, text, isError = false) {
+        statusTitle.textContent = title;
+        statusText.textContent = text;
+        statusEl.classList.toggle("error", isError);
+        statusEl.classList.add("visible");
+      }
+
+      function hideStatus() {
+        statusEl.classList.remove("visible", "error");
+      }
+
+      document
+        .getElementById("status-retry")
+        .addEventListener("click", () => location.reload());
+
+      let frames;
+      const newTabPlugin = new frameRuntime.NewTabPlugin((type, detail) =>
+        emit("browser:" + type, detail),
+      );
+
+      const bootStatusTimer = setTimeout(
+        () => showStatus("Connecting", "Starting a secure connection…"),
+        350,
+      );
+
+      // Neural hosts Wisp separately; use its existing Cloudflare WebSocket endpoint.
+      const endpoint = "wss://wisp.neural.qzz.io/wisp/";
+
+      const ready = frameRuntime
+        .createController(endpoint)
+        .then((controller) => {
+          frames = controller;
+        });
+
+      ready.then(
+        () => {
+          clearTimeout(bootStatusTimer);
+          hideStatus();
+          emit("browser:ready");
+        },
+        (err) => {
+          clearTimeout(bootStatusTimer);
+          console.error("Player failed to start:", err);
+          const reason =
+            err instanceof Error && err.message
+              ? err.message
+              : "The connection failed to start.";
+          showStatus(
+            "Couldn't connect",
+            reason + " Check your connection and try again.",
+            true,
+          );
+          emit("browser:error", {
+            kind: "transport",
+            message: "The connection failed to start.",
+          });
+          emit("browser:loaded", { url: currentUrl });
+        },
+      );
+
+      let frame = null;
+      let currentUrl = "";
+      let loadTimer = null;
+      let navigationId = 0;
+
+      let entries = [];
+      let index = -1;
+      let pendingHistoryMove = null;
+
+      function emitHistory() {
+        emit("browser:history", {
+          canGoBack: index > 0,
+          canGoForward: index < entries.length - 1,
+        });
+      }
+
+      function recordUrl(url) {
+        if (pendingHistoryMove !== null) {
+          index = pendingHistoryMove;
+          entries[index] = url;
+          pendingHistoryMove = null;
+        } else if (url !== entries[index]) {
+          entries = entries.slice(0, index + 1);
+          entries.push(url);
+          index = entries.length - 1;
+        }
+        emitHistory();
+      }
+
+      function startLoading(url) {
+        emit("browser:loading", { url });
+        clearTimeout(loadTimer);
+        loadTimer = setTimeout(() => {
+          emit("browser:error", {
+            kind: "timeout",
+            message: "This page is taking longer than usual to load.",
+          });
+        }, 30000);
+      }
+
+      function frameDocument() {
+        try {
+          return frame.element.contentDocument;
+        } catch {
+          return null;
+        }
+      }
+
+      function seekForwardTen(view) {
+        try {
+          if (typeof view.jwplayer === "function") {
+            const player = view.jwplayer();
+            if (
+              player &&
+              typeof player.seek === "function" &&
+              typeof player.getPosition === "function"
+            ) {
+              const position = Number(player.getPosition());
+              const duration = typeof player.getDuration === "function"
+                ? Number(player.getDuration())
+                : Infinity;
+              if (Number.isFinite(position)) {
+                player.seek(Math.min(
+                  position + 10,
+                  Number.isFinite(duration) && duration > 0 ? duration : Infinity,
+                ));
+                return;
+              }
+            }
+          }
+        } catch {}
+
+        try {
+          const video = view.document.querySelector("video");
+          if (!video || !Number.isFinite(video.currentTime)) return;
+          const duration = Number.isFinite(video.duration) && video.duration > 0
+            ? video.duration
+            : Infinity;
+          video.currentTime = Math.min(video.currentTime + 10, duration);
+        } catch {}
+      }
+
+      function insertForwardTen(view, depth = 0) {
+        if (!view || depth > 8) return;
+        let doc;
+        try {
+          doc = view.document;
+        } catch {
+          return;
+        }
+
+        for (const rewind of doc.querySelectorAll(".jw-icon-rewind")) {
+          if (!rewind.parentElement) continue;
+          if (rewind.nextElementSibling?.classList.contains("jw-55gms-forward-ten")) {
+            continue;
+          }
+
+          const button = rewind.cloneNode(false);
+          button.classList.remove("jw-icon-rewind");
+          button.classList.add("jw-55gms-forward-ten");
+          for (const attribute of button.getAttributeNames()) {
+            if (
+              attribute === "id" ||
+              attribute === "aria-describedby" ||
+              attribute.startsWith("on") ||
+              attribute.startsWith("data-tooltip")
+            ) {
+              button.removeAttribute(attribute);
+            }
+          }
+          button.setAttribute("aria-label", "Forward 10 Seconds");
+          button.setAttribute("title", "Forward 10 Seconds");
+          if (button.tagName === "BUTTON") button.type = "button";
+          const rewindIcon = rewind.querySelector("svg");
+          const forwardIcon = rewindIcon
+            ? rewindIcon.cloneNode(false)
+            : doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+
+          forwardIcon.setAttribute(
+            "class",
+            rewindIcon?.getAttribute("class") || "jw-svg-icon jw-svg-icon-rewind"
+          );
+          forwardIcon.setAttribute("viewBox", "0 0 240 240");
+          forwardIcon.setAttribute("aria-hidden", "true");
+          forwardIcon.style.transform = "none";
+
+          const forwardShape = doc.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path"
+          );
+          forwardShape.setAttribute(
+            "d",
+            "M193.14,131.08a21.57,21.57,0,0,0-17.7-10.6,21.58,21.58,0,0,0-17.7,10.6,44.77,44.77,0,0,0,0,46.3,21.63,21.63,0,0,0,17.7,10.6,21.61,21.61,0,0,0,17.7-10.6A44.77,44.77,0,0,0,193.14,131.08Zm-17.7,47.2c-7.8,0-14.4-11-14.4-24.1s6.6-24.1,14.4-24.1,14.4,11,14.4,24.1S183.34,178.28,175.44,178.28ZM132,188V137l-4.8,4.8-6.8-6.8,13-13a4.8,4.8,0,0,1,8.2,3.4v62.7ZM30.89,52.88H161V33.58c0-5.3,3.6-7.2,8-4.3l41.8,27.9a5.8,5.8,0,0,1,2.7,2.7,6,6,0,0,1-2.7,8L169,95.78c-4.4,2.9-8,1-8-4.3V72.18H45.29v96.4h48.2v19.3H30.79a4.88,4.88,0,0,1-4.8-4.8V57.78A5,5,0,0,1,30.89,52.88Z"
+          );
+          forwardIcon.appendChild(forwardShape);
+          button.replaceChildren(forwardIcon);
+
+          button.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            seekForwardTen(view);
+          }, true);
+
+          button.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            seekForwardTen(view);
+          }, true);
+
+          rewind.insertAdjacentElement("afterend", button);
+        }
+
+        for (const child of doc.querySelectorAll("iframe")) {
+          try {
+            insertForwardTen(child.contentWindow, depth + 1);
+          } catch {}
+        }
+      }
+
+      setInterval(() => {
+        if (!frame || !/^https:\/\/vidsrc\.party\/embed\/(?:movie|tv)\//.test(currentUrl)) {
+          return;
+        }
+        const doc = frameDocument();
+        if (doc?.defaultView) insertForwardTen(doc.defaultView);
+      }, 750);
+
+      function readTitle() {
+        const doc = frameDocument();
+        let title = "";
+        try {
+          title = (doc && doc.title) || "";
+        } catch {}
+        if (!title) {
+          try {
+            title = new URL(currentUrl).hostname;
+          } catch {}
+        }
+        return title.trim();
+      }
+
+      function toFrameAsset(href) {
+        if (!href) return "";
+        if (href.startsWith("data:") || href.startsWith(location.origin))
+          return href;
+        try {
+          return frameRuntime.core.rewriteUrl(
+            new URL(href, currentUrl).href,
+            frame.context,
+            {
+              origin: new URL(currentUrl),
+              base: new URL(currentUrl),
+            },
+          );
+        } catch {
+          return "";
+        }
+      }
+
+      function readFavicon() {
+        const doc = frameDocument();
+        if (!doc) return "";
+        try {
+          const link = doc.querySelector(
+            'link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]',
+          );
+          return toFrameAsset(
+            link ? link.href : new URL("/favicon.ico", currentUrl).href,
+          );
+        } catch {
+          return "";
+        }
+      }
+
+      const setImageSrc = Object.getOwnPropertyDescriptor(
+        HTMLImageElement.prototype,
+        "src",
+      ).set;
+      let faviconRequest = 0;
+
+      function reportFavicon(request, favicon) {
+        if (request !== faviconRequest) return;
+        faviconData = favicon;
+        emit("browser:faviconchange", { favicon });
+      }
+
+      function loadFavicon(src) {
+        const request = ++faviconRequest;
+        const doc = frameDocument();
+        if (!src || !doc || src.startsWith("data:"))
+          return reportFavicon(request, src);
+        try {
+          const img = doc.createElement("img");
+          img.addEventListener("load", () => {
+            try {
+              const canvas = document.createElement("canvas");
+              canvas.width = canvas.height = 32;
+              canvas.getContext("2d").drawImage(img, 0, 0, 32, 32);
+              reportFavicon(request, canvas.toDataURL("image/png"));
+            } catch {
+              reportFavicon(request, "");
+            }
+          });
+          img.addEventListener("error", () => reportFavicon(request, ""));
+          setImageSrc.call(img, src);
+        } catch {
+          reportFavicon(request, "");
+        }
+      }
+
+      let lastTitle = "";
+      let lastFavicon = "";
+      let faviconData = "";
+      let observer = null;
+      let observedDoc = null;
+
+      function syncMeta() {
+        const title = readTitle();
+        if (title && title !== lastTitle) {
+          lastTitle = title;
+          emit("browser:titlechange", { title });
+        }
+        const favicon = readFavicon();
+        if (favicon !== lastFavicon) {
+          lastFavicon = favicon;
+          loadFavicon(favicon);
+        }
+      }
+
+      function observeDocument() {
+        const doc = frameDocument();
+        if (!doc || doc === observedDoc || !doc.documentElement) return;
+        observedDoc = doc;
+        if (observer) observer.disconnect();
+        observer = new MutationObserver(syncMeta);
+        try {
+          observer.observe(doc.head || doc.documentElement, {
+            subtree: true,
+            childList: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ["href", "rel"],
+          });
+        } catch {}
+      }
+
+      const SHORTCUT_KEYS = new Set([
+        "l",
+        "t",
+        "w",
+        "r",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "tab",
+      ]);
+
+      function bindPageKeys() {
+        let win;
+        try {
+          win = frame.element.contentWindow;
+        } catch {
+          return;
+        }
+        if (!win || win.__browserKeysBound) return;
+        win.__browserKeysBound = true;
+        win.addEventListener(
+          "keydown",
+          (e) => {
+            const key = e.key.toLowerCase();
+            const mod = e.ctrlKey || e.metaKey;
+            if (!mod || !SHORTCUT_KEYS.has(key)) return;
+            e.preventDefault();
+            emit("browser:shortcut", {
+              key: e.key,
+              ctrlKey: e.ctrlKey,
+              metaKey: e.metaKey,
+              shiftKey: e.shiftKey,
+              altKey: e.altKey,
+            });
+          },
+          true,
+        );
+        win.addEventListener("pagehide", () => startLoading(currentUrl));
+      }
+
+      function mountFrame() {
+        const container = document.getElementById("iframe-container");
+        container.innerHTML = "";
+        frame = frames.createFrame(undefined, {
+          plugins: [
+            new frameRuntime.ResourceIntegrityPlugin(),
+            new frameRuntime.AssetCachePlugin(),
+            ...(inShell ? [newTabPlugin] : []),
+            new frameRuntime.UrlWatcherPlugin((url) => {
+              if (!url) return;
+              currentUrl = url;
+              recordUrl(url);
+              emit("browser:urlchange", { url });
+              observeDocument();
+              syncMeta();
+            }),
+          ],
+        });
+        frame.element.setAttribute("allowfullscreen", "");
+        frame.element.setAttribute(
+          "allow",
+          "fullscreen; autoplay; clipboard-read; clipboard-write; encrypted-media; picture-in-picture",
+        );
+        container.appendChild(frame.element);
+
+        frameRuntime.core.Tap.tap(frame.hooks.init.post, (context) => {
+          if (!context.isTopLevel) return;
+          observeDocument();
+          bindPageKeys();
+          syncMeta();
+        });
+        frameRuntime.core.Tap.tap(
+          frame.hooks.error.request,
+          ({ error, rawrequest }) => {
+            if (rawrequest.rawUrl !== frame.element.src) return;
+            clearTimeout(loadTimer);
+            emit("browser:error", {
+              kind: "request",
+              message:
+                error instanceof Error
+                  ? error.message
+                  : "The page could not be loaded.",
+            });
+            emit("browser:loaded", { url: currentUrl });
+          },
+        );
+
+        frame.element.addEventListener("load", () => {
+          clearTimeout(loadTimer);
+          observeDocument();
+          bindPageKeys();
+          syncMeta();
+          emit("browser:loaded", {
+            url: currentUrl,
+            title: lastTitle,
+            favicon: faviconData,
+          });
+        });
+      }
+
+      async function navigate(url, { historyMove = null } = {}) {
+        if (!url) return;
+        const id = ++navigationId;
+        startLoading(url);
+        try {
+          await ready;
+        } catch {
+          return;
+        }
+        if (id !== navigationId) return;
+        if (!frame) mountFrame();
+        lastTitle = "";
+        lastFavicon = "";
+        faviconData = "";
+        faviconRequest++;
+        pendingHistoryMove = null;
+        pendingHistoryMove = historyMove;
+        currentUrl = url;
+        frame.go(url);
+      }
+
+      function goBack() {
+        if (index > 0) navigate(entries[index - 1], { historyMove: index - 1 });
+      }
+
+      function goForward() {
+        if (index < entries.length - 1)
+          navigate(entries[index + 1], { historyMove: index + 1 });
+      }
+
+      function reload() {
+        if (!frame) return;
+        startLoading(currentUrl);
+        try {
+          frame.reload();
+        } catch {
+          frame.go(currentUrl);
+        }
+      }
+
+      function stop() {
+        clearTimeout(loadTimer);
+        try {
+          frame.element.contentWindow.stop();
+        } catch {}
+        emit("browser:loaded", {
+          url: currentUrl,
+          title: lastTitle,
+          favicon: faviconData,
+        });
+      }
+
+      function toggleDevtools() {
+        let win;
+        try {
+          win = frame.element.contentWindow;
+        } catch {
+          return;
+        }
+        if (!win) return;
+        if (win.eruda && win.__erudaActive) {
+          win.eruda.destroy();
+          win.__erudaActive = false;
+          return;
+        }
+        const start = () => {
+          win.eruda.init();
+          win.eruda.show();
+          win.__erudaActive = true;
+        };
+        if (win.eruda) return start();
+        const script = win.document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/eruda";
+        script.onload = start;
+        script.onerror = () =>
+          emit("browser:error", {
+            kind: "devtools",
+            message: "Developer tools couldn't be loaded on this page.",
+          });
+        win.document.head.appendChild(script);
+      }
+
+      window.addEventListener("focus", () => {
+        if (frame && document.activeElement === document.body)
+          frame.element.focus();
+      });
+
+      window.addEventListener("message", (event) => {
+        if (event.source !== window.parent || event.origin !== location.origin)
+          return;
+        const data = event.data;
+        if (!data || data.type !== "browser:command") return;
+        switch (data.command) {
+          case "go":
+            navigate(data.url);
+            break;
+          case "back":
+            goBack();
+            break;
+          case "forward":
+            goForward();
+            break;
+          case "reload":
+            reload();
+            break;
+          case "stop":
+            stop();
+            break;
+          case "devtools":
+            toggleDevtools();
+            break;
+          case "popupclosed":
+            newTabPlugin.popupClosed(data.popupId);
+            break;
+        }
+      });
+
+      function urlFromHash() {
+        let raw = window.location.hash.substring(1);
+        if (!raw) return "https://start.duckduckgo.com/";
+        if (raw.startsWith("~")) raw = frameRuntime.codec.decode(raw.slice(1));
+        return /^https?:\/\//i.test(raw) ? raw : "https://" + raw;
+      }
+
+      window.addEventListener("hashchange", () => navigate(urlFromHash()));
+      navigate(urlFromHash());
+    </script>
+  </body>
+</html>

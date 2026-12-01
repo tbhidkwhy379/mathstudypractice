@@ -24,11 +24,16 @@ backend/
 │       └── README.md
 ├── firebase/
 │   └── database.rules.json
-└── render-wisp/
-    ├── src/index.js
+├── render-wisp/
+│   ├── src/index.js
+│   ├── package.json
+│   ├── Dockerfile
+│   └── README.md
+└── 55gms-browser/
+    ├── server.mjs
     ├── package.json
-    ├── Dockerfile
-    └── README.md
+    ├── LICENSE
+    └── static/                 # 55GMS browser shell and proxy runtime
 ```
 
 There are **three separate Cloudflare Workers**, each with its own source folder and Wrangler configuration. They can all use the same GitHub repository, but each Cloudflare Git integration must use its own root directory.
@@ -273,3 +278,21 @@ The `wisp-proxy` Worker only needs `npx wrangler deploy`; it has no secret value
 - [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
 - [Cloudflare Worker routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)
 - [Cloudflare WebSockets](https://developers.cloudflare.com/network/websockets/)
+
+
+## 10. Neural Browser (55GMS-based)
+
+The browser-only adaptation of 55GMS lives in `backend/55gms-browser/`. It is hosted as a separate Render **Node Web Service**, not a static site, because it needs an Express host for the browser assets and Epoxy transport bundle.
+
+The browser and embed pages connect to Neural's existing Wisp endpoint, `wss://wisp.neural.qzz.io/wisp/`. This service does not create or replace Wisp. Keep the `proxy-scramjet` service and Cloudflare `wisp-proxy` Worker unchanged.
+
+Render settings:
+
+- Repository: `https://github.com/tbhidkwhy379/mathstudypractice`
+- Branch: `main`
+- Build command: `npm install --prefix backend/55gms-browser`
+- Start command: `npm start --prefix backend/55gms-browser`
+- Health endpoint: `/health`
+- Region: Virginia
+
+The service sends a Content Security Policy that allows embedding by `https://neural.qzz.io`. The modified browser source and the AGPL-3.0 licence are included in the folder. The browser page provides links to both.
