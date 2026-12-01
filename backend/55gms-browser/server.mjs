@@ -62,7 +62,7 @@ app.use(express.static(staticRoot, {
   setHeaders(res, filePath) {
     if (basename(filePath) === "sw.js") {
       res.setHeader("Cache-Control", "no-cache");
-    } else if (/\\.(?:html|json)$/i.test(filePath)) {
+    } else if ([".html", ".json"].includes(extname(filePath).toLowerCase())) {
       res.setHeader("Cache-Control", "no-cache");
     } else {
       res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
