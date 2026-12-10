@@ -2732,7 +2732,7 @@ async function init(){
     console.error('[chat firebase]',error);
   }
 }
-function setPendingImage(file){if(!file)return;if(!file.type||file.type.indexOf('image/')!==0){setStatus('Please choose an image file.');return;}if(file.size>MAX_IMAGE_BYTES){setStatus('Images must be 5 MB or smaller.');return;}if(pendingImageUrl)URL.revokeObjectURL(pendingImageUrl);pendingImage=file;pendingImageUrl=URL.createObjectURL(file);imagePreviewThumb.src=pendingImageUrl;imagePreviewName.textContent=file.name||'Pasted image';imagePreview.classList.add('visible');setStatus('Image ready to send.');}
+function setPendingImage(file){if(!file)return;const safeImageTypes=new Set(['image/png','image/jpeg','image/gif','image/webp']);if(!safeImageTypes.has(String(file.type||'').toLowerCase())){setStatus('Only PNG, JPEG, GIF, and WebP images are allowed. SVG and other active formats are blocked.');return;}if(file.size>MAX_IMAGE_BYTES){setStatus('Images must be 5 MB or smaller.');return;}if(pendingImageUrl)URL.revokeObjectURL(pendingImageUrl);pendingImage=file;pendingImageUrl=URL.createObjectURL(file);imagePreviewThumb.src=pendingImageUrl;imagePreviewName.textContent=file.name||'Pasted image';imagePreview.classList.add('visible');setStatus('Image ready to send.');}
 function clearPendingImage(){pendingImage=null;if(pendingImageUrl)URL.revokeObjectURL(pendingImageUrl);pendingImageUrl=null;imagePreviewThumb.removeAttribute('src');imagePreview.classList.remove('visible');if(imageFileEl)imageFileEl.value='';}
 attachImageBtn.addEventListener('click',()=>imageFileEl.click());
 imageFileEl.addEventListener('change',()=>{if(imageFileEl.files&&imageFileEl.files[0])setPendingImage(imageFileEl.files[0]);});
