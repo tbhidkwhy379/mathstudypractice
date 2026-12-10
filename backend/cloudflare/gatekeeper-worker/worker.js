@@ -952,9 +952,10 @@ export default {
 
       return errorResponse("Unknown action.", 400);
     } catch (error) {
-      console.error("Gatekeeper request failed:", error);
+      const incidentId = crypto.randomUUID();
+      console.error("Gatekeeper request failed [" + incidentId + "]:", error);
       return errorResponse(
-        error && error.message ? error.message : "Gatekeeper request failed.",
+        "The request could not be completed. Reference: " + incidentId,
         500
       );
     }
