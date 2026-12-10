@@ -805,9 +805,24 @@ export default {
       return errorResponse("Method not allowed.", 405);
     }
 
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (contentLength > 16_384) {
+      return errorResponse("Request body is too large.", 413);
+    }
+
+    let rawBody;
+    try {
+      rawBody = await request.text();
+    } catch {
+      return errorResponse("Could not read request body.", 400);
+    }
+    if (encoder.encode(rawBody).byteLength > 16_384) {
+      return errorResponse("Request body is too large.", 413);
+    }
+
     let body;
     try {
-      body = await request.json();
+      body = JSON.parse(rawBody);
     } catch {
       return errorResponse("Invalid JSON request body.", 400);
     }
@@ -901,6 +916,11 @@ export default {
       const authenticated = await verifyDeveloperToken(env, body.token);
       if (!authenticated) {
         return errorResponse("Developer session is invalid or expired. Sign in again.", 401);
+      }
+
+      if (["hyperbeam-session", "developer-dashboard", "developer-delete-message", "developer-delete-user"].includes(action)) {
+        const actionRateLimit = await enforcePasswordRateLimit(env, request, "protected:" + action);
+        if (actionRateLimit) return actionRateLimit;
       }
 
       if (action === "developer-verify") {
