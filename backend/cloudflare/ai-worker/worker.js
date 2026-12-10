@@ -110,7 +110,8 @@ function normalizeMessages(inputMessages) {
       throw new Error("Each message must be an object.");
     }
     const role = message.role;
-    if (!["system", "user", "assistant"].includes(role)) {
+    // The Worker owns the system prompt. Clients may submit conversation turns only.
+    if (!["user", "assistant"].includes(role)) {
       throw new Error("Unsupported message role.");
     }
     if (typeof message.content !== "string" && !Array.isArray(message.content)) {
@@ -319,7 +320,7 @@ function createMergedStream(initialResponse, env, originalMessages) {
           upstream = await callGroq(env, continuationMessages);
           if (!upstream.ok) {
             const detail = await upstream.text();
-            sendText("\n\n[Continuation request failed: " + detail.slice(0, 350) + "]");
+            sendText("\n\n[Continuation request failed. Please try again.]");
             break;
           }
         }
@@ -417,8 +418,10 @@ export default {
         { status: 200, headers }
       );
     } catch (error) {
+      const incidentId = crypto.randomUUID();
+      console.error("AI Worker request failed [" + incidentId + "]:", error);
       return jsonResponse({
-        error: { message: error && error.message || "AI Worker request failed." }
+        error: { message: "The AI request could not be completed. Reference: " + incidentId }
       }, 502);
     }
   }
