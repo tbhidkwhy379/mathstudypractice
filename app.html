@@ -3391,7 +3391,7 @@ if(name){state.userPlaylists.push({id:'pl_'+Date.now(),name,songs:[]});data.save
 showToast:msg=>{const t=document.getElementById('toast');t.innerText=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);},
 renderSidebar:()=>{document.getElementById('sidebar-list').innerHTML=
 '<div class="pl-row" onclick="app.nav(\'liked\')"><div class="pl-img" style="background:linear-gradient(135deg,#450af5,#c4efd9);color:#fff;"><i class="fas fa-heart"></i></div><div class="pl-info"><div class="pl-name">Liked Songs</div><div class="pl-sub">Auto Playlist</div></div></div>'+
-state.userPlaylists.map(pl=>'<div class="pl-row" onclick="app.nav(\'playlist\',\''+pl.id+'\')"><div class="pl-img"><i class="fas fa-music"></i></div><div class="pl-info"><div class="pl-name"'+escapePlaylistText(pl.name)+'</div><div class="pl-sub">User Playlist</div></div><i class="fas fa-times pl-delete-btn" onclick="data.deletePlaylist(\''+pl.id+'\',event)"></i></div>').join('');},
+state.userPlaylists.map(pl=>'<div class="pl-row" onclick="app.nav(\'playlist\',\''+pl.id+'\')"><div class="pl-img"><i class="fas fa-music"></i></div><div class="pl-info"><div class="pl-name">'+escapePlaylistText(pl.name)+'</div><div class="pl-sub">User Playlist</div></div><i class="fas fa-times pl-delete-btn" onclick="data.deletePlaylist(\''+pl.id+'\',event)"></i></div>').join('');},
 deletePlaylist:(id,e)=>{e.stopPropagation();state.userPlaylists=state.userPlaylists.filter(p=>p.id!==id);data.save();data.renderSidebar();app.nav('home');},
 openCtx:(e,id,songObj)=>{e.preventDefault();state.ctxTarget=id;if(songObj)state.savedSongsCache[id]=songObj;
 const menu=document.getElementById('context-menu'),list=document.getElementById('ctx-pl-list');
