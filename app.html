@@ -1869,7 +1869,7 @@ Episode <input id="mvEpisode" type="number" min="1" value="1">
 <div id="modal-overlay">
 <div class="modal-box">
 <div class="modal-title">Create Playlist</div>
-<input type="text" id="new-pl-name" class="modal-input" placeholder="My Playlist #1">
+<input type="text" id="new-pl-name" class="modal-input" maxlength="40" placeholder="My Playlist #1">
 <div class="modal-btns">
 <button class="btn-cancel" onclick="data.closeModal()">Cancel</button>
 <button class="btn-confirm" onclick="data.confirmCreatePlaylist()">Create</button>
@@ -3339,7 +3339,7 @@ container.innerHTML='<div class="playlist-banner" style="background-image:linear
 renderPlaylistPage:(container,meta,songs,isLiked)=>{const bg=isLiked?'linear-gradient(135deg,#450af5,#c4efd9)':'#35353a';
 container.innerHTML='<div class="playlist-banner" style="background:linear-gradient(transparent,#232326);background-color:#28282b;">'+
 '<div class="banner-art" style="background:'+bg+';color:#fff;">'+(isLiked?'<i class="fas fa-heart"></i>':'<i class="fas fa-music"></i>')+'</div>'+
-'<div class="banner-info"><div style="font-size:12px;font-weight:700;">PLAYLIST</div><h1>'+meta.name+'</h1><div style="color:#d9d9d9;">'+meta.desc+' • '+songs.length+' songs</div></div></div>'+
+'<div class="banner-info"><div style="font-size:12px;font-weight:700;">PLAYLIST</div><h1>'+escapePlaylistText(meta.name)+'</h1><div style="color:#d9d9d9;">'+meta.desc+' • '+songs.length+' songs</div></div></div>'+
 '<div class="content-area"><div class="play-circle" style="width:56px;height:56px;font-size:24px;margin-bottom:24px;" onclick="player.playContext(JSON.parse(decodeURIComponent(\''+encodeURIComponent(JSON.stringify(songs))+'\')))"><i class="fas fa-play"></i></div>'+app.generateSongTable(songs)+'</div>';},
 handleSearch:async q=>{if(!q)return;const grid=document.getElementById('search-grid');grid.innerHTML='<div class="loader" style="display:block"></div>';
 const localResults=CURRENT_DB.filter(s=>s.title.toLowerCase().includes(q.toLowerCase())||s.artist.toLowerCase().includes(q.toLowerCase()));
@@ -3369,6 +3369,7 @@ if(isFinite(pct)){bar.value=pct;app.updateRangeColor(bar);}
 const fmt=t=>{if(isNaN(t))return "0:00";const m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+(s<10?'0':'')+s;};
 document.getElementById('time-curr').innerText=fmt(audio.currentTime);
 document.getElementById('time-dur').innerText=fmt(audio.duration);}};
+const escapePlaylistText=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data={
 save:()=>{localStorage.setItem('cinify_playlists',JSON.stringify(state.userPlaylists));
 localStorage.setItem('cinify_liked',JSON.stringify(state.likedIds));
@@ -3385,16 +3386,16 @@ btn.className=state.likedIds.includes(id)?'fas fa-heart heart-btn heart-anim':'f
 btn.style.color=state.likedIds.includes(id)?'#1db954':'#b3b3b3';});},
 openCreateModal:()=>{document.getElementById('modal-overlay').style.display='flex';},
 closeModal:()=>{document.getElementById('modal-overlay').style.display='none';},
-confirmCreatePlaylist:()=>{const name=document.getElementById('new-pl-name').value;
+confirmCreatePlaylist:()=>{const name=String(document.getElementById('new-pl-name').value||'').normalize('NFKC').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').replace(/\s+/g,' ').trim().slice(0,40);
 if(name){state.userPlaylists.push({id:'pl_'+Date.now(),name,songs:[]});data.save();data.renderSidebar();data.closeModal();}},
 showToast:msg=>{const t=document.getElementById('toast');t.innerText=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);},
 renderSidebar:()=>{document.getElementById('sidebar-list').innerHTML=
 '<div class="pl-row" onclick="app.nav(\'liked\')"><div class="pl-img" style="background:linear-gradient(135deg,#450af5,#c4efd9);color:#fff;"><i class="fas fa-heart"></i></div><div class="pl-info"><div class="pl-name">Liked Songs</div><div class="pl-sub">Auto Playlist</div></div></div>'+
-state.userPlaylists.map(pl=>'<div class="pl-row" onclick="app.nav(\'playlist\',\''+pl.id+'\')"><div class="pl-img"><i class="fas fa-music"></i></div><div class="pl-info"><div class="pl-name">'+pl.name+'</div><div class="pl-sub">User Playlist</div></div><i class="fas fa-times pl-delete-btn" onclick="data.deletePlaylist(\''+pl.id+'\',event)"></i></div>').join('');},
+state.userPlaylists.map(pl=>'<div class="pl-row" onclick="app.nav(\'playlist\',\''+pl.id+'\')"><div class="pl-img"><i class="fas fa-music"></i></div><div class="pl-info"><div class="pl-name"'+escapePlaylistText(pl.name)+'</div><div class="pl-sub">User Playlist</div></div><i class="fas fa-times pl-delete-btn" onclick="data.deletePlaylist(\''+pl.id+'\',event)"></i></div>').join('');},
 deletePlaylist:(id,e)=>{e.stopPropagation();state.userPlaylists=state.userPlaylists.filter(p=>p.id!==id);data.save();data.renderSidebar();app.nav('home');},
 openCtx:(e,id,songObj)=>{e.preventDefault();state.ctxTarget=id;if(songObj)state.savedSongsCache[id]=songObj;
 const menu=document.getElementById('context-menu'),list=document.getElementById('ctx-pl-list');
-list.innerHTML=state.userPlaylists.length?state.userPlaylists.map(pl=>'<div class="ctx-item" onclick="data.addToPl(\''+pl.id+'\')">'+pl.name+'</div>').join(''):'<div class="ctx-item" style="color:#777;">No playlists</div>';
+list.innerHTML=state.userPlaylists.length?state.userPlaylists.map(pl=>'<div class="ctx-item" onclick="data.addToPl(\''+pl.id+'\')">'+escapePlaylistText(pl.name)+'</div>').join(''):'<div class="ctx-item" style="color:#777;">No playlists</div>';
 menu.style.display='block';menu.style.left=e.pageX+'px';menu.style.top=e.pageY+'px';},
 addToPl:plId=>{const pl=state.userPlaylists.find(p=>p.id===plId);
 if(pl&&state.ctxTarget){if(!pl.songs.includes(state.ctxTarget)){pl.songs.push(state.ctxTarget);data.save();data.showToast("Added to "+pl.name);}else data.showToast("Already in playlist");}
